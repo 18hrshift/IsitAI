@@ -1,0 +1,122 @@
+[
+  {
+    "id": "static-01",
+    "realImageUrl": "https://picsum.photos/id/10/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/14/1280/850",
+    "category": "landscape",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-02",
+    "realImageUrl": "https://picsum.photos/id/1005/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/1011/1280/850",
+    "category": "portrait",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-03",
+    "realImageUrl": "https://picsum.photos/id/1040/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/1029/1280/850",
+    "category": "architecture",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-04",
+    "realImageUrl": "https://picsum.photos/id/15/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/28/1280/850",
+    "category": "nature",
+    "difficulty": "hard",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-05",
+    "realImageUrl": "https://picsum.photos/id/292/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/431/1280/850",
+    "category": "food",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-06",
+    "realImageUrl": "https://picsum.photos/id/593/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/582/1280/850",
+    "category": "animals",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-07",
+    "realImageUrl": "https://picsum.photos/id/1031/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/1004/1280/850",
+    "category": "urban",
+    "difficulty": "hard",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-08",
+    "realImageUrl": "https://picsum.photos/id/11/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/13/1280/850",
+    "category": "landscape",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-09",
+    "realImageUrl": "https://picsum.photos/id/1062/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/1027/1280/850",
+    "category": "portrait",
+    "difficulty": "hard",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-10",
+    "realImageUrl": "https://picsum.photos/id/1068/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/1039/1280/850",
+    "category": "architecture",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-11",
+    "realImageUrl": "https://picsum.photos/id/29/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/24/1280/850",
+    "category": "nature",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-12",
+    "realImageUrl": "https://picsum.photos/id/493/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/429/1280/850",
+    "category": "food",
+    "difficulty": "hard",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-13",
+    "realImageUrl": "https://picsum.photos/id/219/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/200/1280/850",
+    "category": "animals",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-14",
+    "realImageUrl": "https://picsum.photos/id/1058/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/1057/1280/850",
+    "category": "urban",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": false
+  },
+  {
+    "id": "static-15",
+    "realImageUrl": "https://picsum.photos/id/96/1280/850",
+    "aiImageUrl": "https://picsum.photos/id/373/1280/850",
+    "category": "abstract",
+    "difficulty": "hard",
+    "isAiActuallyGenerated": false
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npx vitest:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx vite:*)",
+      "Bash(timeout 8 npx tsx server/index.ts)",
+      "Bash(timeout 6 npx tsx server/index.ts)"
+    ]
+  }
+}

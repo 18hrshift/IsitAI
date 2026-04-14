@@ -1,0 +1,194 @@
+[
+  {
+    "id": "hf-1775835093675-0",
+    "realImageUrl": "/api/images/local/hf-1775835093675-0_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775835093675-0_ai.jpg",
+    "category": "landscape",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775835097140-1",
+    "realImageUrl": "/api/images/local/hf-1775835097140-1_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775835097140-1_ai.jpg",
+    "category": "portrait",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775836165849-0",
+    "realImageUrl": "/api/images/local/hf-1775836165849-0_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775836165849-0_ai.jpg",
+    "category": "landscape",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775836166162-1",
+    "realImageUrl": "/api/images/local/hf-1775836166162-1_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775836166162-1_ai.jpg",
+    "category": "portrait",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775836170010-2",
+    "realImageUrl": "/api/images/local/hf-1775836170010-2_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775836170010-2_ai.jpg",
+    "category": "architecture",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775836177499-3",
+    "realImageUrl": "/api/images/local/hf-1775836177499-3_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775836177499-3_ai.jpg",
+    "category": "nature",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775836182473-4",
+    "realImageUrl": "/api/images/local/hf-1775836182473-4_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775836182473-4_ai.jpg",
+    "category": "food",
+    "difficulty": "hard",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775836231277-0",
+    "realImageUrl": "/api/images/local/hf-1775836231277-0_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775836231277-0_ai.jpg",
+    "category": "landscape",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775836231522-1",
+    "realImageUrl": "/api/images/local/hf-1775836231522-1_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775836231522-1_ai.jpg",
+    "category": "portrait",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775836231730-2",
+    "realImageUrl": "/api/images/local/hf-1775836231730-2_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775836231730-2_ai.jpg",
+    "category": "architecture",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775836232130-3",
+    "realImageUrl": "/api/images/local/hf-1775836232130-3_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775836232130-3_ai.jpg",
+    "category": "nature",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775836232589-4",
+    "realImageUrl": "/api/images/local/hf-1775836232589-4_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775836232589-4_ai.jpg",
+    "category": "food",
+    "difficulty": "hard",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775877990973-0",
+    "realImageUrl": "/api/images/local/hf-1775877990973-0_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775877990973-0_ai.jpg",
+    "category": "landscape",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775877991169-1",
+    "realImageUrl": "/api/images/local/hf-1775877991169-1_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775877991169-1_ai.jpg",
+    "category": "portrait",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775878000324-2",
+    "realImageUrl": "/api/images/local/hf-1775878000324-2_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775878000324-2_ai.jpg",
+    "category": "architecture",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775878005402-3",
+    "realImageUrl": "/api/images/local/hf-1775878005402-3_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775878005402-3_ai.jpg",
+    "category": "nature",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775878010474-4",
+    "realImageUrl": "/api/images/local/hf-1775878010474-4_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775878010474-4_ai.jpg",
+    "category": "food",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775878018190-5",
+    "realImageUrl": "/api/images/local/hf-1775878018190-5_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775878018190-5_ai.jpg",
+    "category": "animals",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775878023247-6",
+    "realImageUrl": "/api/images/local/hf-1775878023247-6_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775878023247-6_ai.jpg",
+    "category": "urban",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775878045718-7",
+    "realImageUrl": "/api/images/local/hf-1775878045718-7_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775878045718-7_ai.jpg",
+    "category": "portrait",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775878050790-8",
+    "realImageUrl": "/api/images/local/hf-1775878050790-8_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775878050790-8_ai.jpg",
+    "category": "landscape",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775878058565-9",
+    "realImageUrl": "/api/images/local/hf-1775878058565-9_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775878058565-9_ai.jpg",
+    "category": "architecture",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775878066155-10",
+    "realImageUrl": "/api/images/local/hf-1775878066155-10_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775878066155-10_ai.jpg",
+    "category": "animals",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true
+  },
+  {
+    "id": "hf-1775878089133-11",
+    "realImageUrl": "/api/images/local/hf-1775878089133-11_real.jpg",
+    "aiImageUrl": "/api/images/local/hf-1775878089133-11_ai.jpg",
+    "category": "food",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true
+  }
+]
