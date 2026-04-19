@@ -1,15 +1,19 @@
 import 'dotenv/config';
+import path from 'path';
 import express from 'express';
 import cors from 'cors';
 import { validateEnv } from './lib/envValidator';
 import { ImagePool } from './services/imagePool';
+import { DatabaseService } from './services/databaseService';
 
 import { PixabayProvider } from './providers/pixabayProvider';
 import { HuggingFaceProvider } from './providers/huggingFaceProvider';
+import { ComfyUIProvider } from './providers/comfyuiProvider';
 import { StaticFallbackProvider } from './providers/staticFallback';
 import { ReplicateProvider } from './providers/replicateProvider';
 import type { PairProvider } from './providers/imageProvider';
 import { createImageRouter } from './routes/images';
+import { createAdminRouter } from './routes/admin';
 import sessionRouter from './routes/session';
 
 async function main() {
@@ -18,6 +22,16 @@ async function main() {
   let realPixabayProvider: PixabayProvider | undefined;
   if (env.realProvider === 'pixabay') {
     realPixabayProvider = new PixabayProvider(env.pixabayApiKey);
+  }
+
+  // Load saved pairs and seed the used-IDs set so we never reuse a Pixabay photo
+  if (realPixabayProvider) {
+    const db = new DatabaseService();
+    await db.initialize();
+    const savedPairs = await db.loadManifest();
+    const usedIds = db.getUsedPixabayIds(savedPairs);
+    realPixabayProvider.setUsedIds(usedIds);
+    console.log(`[startup] Loaded ${usedIds.size} used Pixabay IDs from manifest`);
   }
 
   let provider: PairProvider;
@@ -33,11 +47,15 @@ async function main() {
       provider = new HuggingFaceProvider(env.huggingFaceToken, realPixabayProvider);
       break;
     }
+    case 'comfyui': {
+      if (!realPixabayProvider) throw new Error('ComfyUI requires Pixabay real provider');
+      provider = new ComfyUIProvider(env.comfyuiUrl, env.comfyuiModel, realPixabayProvider);
+      break;
+    }
     case 'static':
       provider = new StaticFallbackProvider();
       break;
     default:
-      // Fallback if somehow using pixabay as the main pair provider (dev testing)
       if (!realPixabayProvider) throw new Error('Pixabay provider not initialized');
       provider = realPixabayProvider;
   }
@@ -55,7 +73,14 @@ async function main() {
   app.use(express.json());
 
   app.use('/api/images', createImageRouter(pool));
+  app.use('/api/admin', createAdminRouter(pool));
   app.use('/api/session', sessionRouter);
+
+  if (process.env.NODE_ENV === 'production') {
+    const clientDist = path.join(process.cwd(), 'dist', 'client');
+    app.use(express.static(clientDist));
+    app.get('*', (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+  }
 
   app.listen(env.port, () => {
     console.log(`[server] Listening on http://localhost:${env.port}`);

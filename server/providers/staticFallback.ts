@@ -1,5 +1,5 @@
 import type { ImagePair } from '../../shared/types';
-import type { PairProvider } from './imageProvider';
+import type { PairProvider, GenerationOptions } from './imageProvider';
 import staticPairs from '../assets/staticPairs.json';
 
 export class StaticFallbackProvider implements PairProvider {
@@ -11,7 +11,7 @@ export class StaticFallbackProvider implements PairProvider {
     return this.pairs.length > 0;
   }
 
-  async getPairs(count: number): Promise<ImagePair[]> {
+  async getPairs(count: number, _options?: GenerationOptions): Promise<ImagePair[]> {
     const shuffled = [...this.pairs].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, Math.min(count, shuffled.length));
   }

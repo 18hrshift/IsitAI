@@ -1,5 +1,5 @@
 import type { ImagePair, ImageCategory, Difficulty } from '../../shared/types';
-import type { PairProvider } from './imageProvider';
+import type { PairProvider, GenerationOptions } from './imageProvider';
 import { PixabayProvider } from './pixabayProvider';
 
 const SUBJECTS: Array<{ prompt: string; category: ImageCategory }> = [
@@ -38,13 +38,13 @@ export class HuggingFaceProvider implements PairProvider {
     return this.token.length > 0;
   }
 
-  async getPairs(count: number): Promise<ImagePair[]> {
+  async getPairs(count: number, options: GenerationOptions = {}): Promise<ImagePair[]> {
     const pairs: ImagePair[] = [];
 
-    // Process tasks sequentially to avoid hitting HF rate limits immediately
     for (let i = 0; i < count; i++) {
-      const subject = SUBJECTS[i % SUBJECTS.length];
-      const difficulty = this.assignDifficulty(i, count);
+      let subject = SUBJECTS[i % SUBJECTS.length];
+      if (options.category) subject = { ...subject, category: options.category };
+      const difficulty = options.difficulty ?? this.assignDifficulty(i, count);
       try {
         const pair = await this.buildPair(subject, difficulty, i);
         pairs.push(pair);
@@ -61,7 +61,7 @@ export class HuggingFaceProvider implements PairProvider {
     difficulty: Difficulty,
     index: number,
   ): Promise<ImagePair> {
-    const realUrl = await this.pixabayProvider.fetchRealPhotoUrl(subject.category);
+    const { url: realUrl, meta } = await this.pixabayProvider.fetchRealPhoto(subject.category);
 
     let styleSuffix = '';
     if (difficulty === 'easy') {
@@ -91,6 +91,7 @@ export class HuggingFaceProvider implements PairProvider {
       category: subject.category,
       difficulty,
       isAiActuallyGenerated: true,
+      pixabayMeta: meta,
     };
   }
 

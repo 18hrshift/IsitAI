@@ -1,10 +1,12 @@
 export type RealImageProviderName = 'pixabay' | 'static';
-export type AiImageProviderName = 'huggingface' | 'replicate' | 'static';
+export type AiImageProviderName = 'huggingface' | 'replicate' | 'comfyui' | 'static';
 
 interface EnvConfig {
   pixabayApiKey: string;
   replicateApiKey: string;
   huggingFaceToken: string;
+  comfyuiUrl: string;
+  comfyuiModel: string;
   realProvider: RealImageProviderName;
   aiProvider: AiImageProviderName;
   port: number;
@@ -46,6 +48,17 @@ export function validateEnv(): EnvConfig {
     }
   }
 
+  if (aiProvider === 'comfyui') {
+    if (!process.env.COMFYUI_MODEL) {
+      fatal(
+        'COMFYUI_MODEL is required when AI_IMAGE_PROVIDER=comfyui.\n' +
+          '\n' +
+          '  Set it to the checkpoint filename in your ComfyUI models/checkpoints folder,\n' +
+          '  e.g. COMFYUI_MODEL=v1-5-pruned-emaonly.safetensors',
+      );
+    }
+  }
+
   const port = parseInt(process.env.PORT || '3001', 10);
   if (isNaN(port) || port < 1 || port > 65535) {
     fatal('PORT must be a valid port number (1–65535)');
@@ -76,6 +89,8 @@ export function validateEnv(): EnvConfig {
     pixabayApiKey: process.env.PIXABAY_API_KEY || '',
     replicateApiKey: process.env.REPLICATE_API_KEY || '',
     huggingFaceToken: process.env.HF_TOKEN || '',
+    comfyuiUrl: process.env.COMFYUI_URL || 'http://localhost:8188',
+    comfyuiModel: process.env.COMFYUI_MODEL || '',
     realProvider,
     aiProvider,
     port,
@@ -105,11 +120,11 @@ function resolveAiProvider(): AiImageProviderName {
   const raw = process.env.AI_IMAGE_PROVIDER?.toLowerCase();
   // Default to huggingface so users don't have to explicitly set it if they just enter a token
   if (!raw) return 'huggingface';
-  if (raw === 'replicate' || raw === 'huggingface' || raw === 'static') return raw as AiImageProviderName;
+  if (raw === 'replicate' || raw === 'huggingface' || raw === 'comfyui' || raw === 'static') return raw as AiImageProviderName;
 
   fatal(
     `AI_IMAGE_PROVIDER="${process.env.AI_IMAGE_PROVIDER}" is not valid.\n` +
-      '  Valid values: huggingface | replicate | static',
+      '  Valid values: huggingface | replicate | comfyui | static',
   );
 }
 

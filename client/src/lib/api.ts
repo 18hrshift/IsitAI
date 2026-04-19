@@ -2,6 +2,8 @@ import type {
   GameMode,
   PairResponse,
   GridResponse,
+  PuzzleResponse,
+  MinesweeperResponse,
   ScoreDelta,
   ScoreState,
 } from '@shared/types';
@@ -29,8 +31,11 @@ export function startSession(mode: GameMode): Promise<{ sessionId: string; mode:
   });
 }
 
-export function fetchPair(difficulty?: string): Promise<PairResponse> {
-  const query = difficulty && difficulty !== 'random' ? `?difficulty=${difficulty}` : '';
+export function fetchPair(difficulty?: string, mixed = false): Promise<PairResponse> {
+  const params = new URLSearchParams();
+  if (difficulty && difficulty !== 'random') params.set('difficulty', difficulty);
+  if (mixed) params.set('mixed', 'true');
+  const query = params.size ? `?${params}` : '';
   return request(`/images/pair${query}`);
 }
 
@@ -58,5 +63,40 @@ export function submitGridResult(
   return request('/session/result', {
     method: 'POST',
     body: JSON.stringify({ sessionId, selectedIds, actualAiIds }),
+  });
+}
+
+export function fetchMinesweeper(rows = 6, cols = 6, difficulty?: string): Promise<MinesweeperResponse> {
+  const params = new URLSearchParams({ rows: String(rows), cols: String(cols) });
+  if (difficulty && difficulty !== 'random') params.set('difficulty', difficulty);
+  return request(`/images/minesweeper?${params}`);
+}
+
+export function submitMinesweeperResult(
+  sessionId: string,
+  won: boolean,
+  cellsRevealed: number,
+  totalSafe: number,
+): Promise<{ delta: ScoreDelta; score: ScoreState; round: number }> {
+  return request('/session/result', {
+    method: 'POST',
+    body: JSON.stringify({ sessionId, won, cellsRevealed, totalSafe }),
+  });
+}
+
+export function fetchPuzzle(rows = 4, cols = 4, difficulty?: string): Promise<PuzzleResponse> {
+  const params = new URLSearchParams({ rows: String(rows), cols: String(cols) });
+  if (difficulty && difficulty !== 'random') params.set('difficulty', difficulty);
+  return request(`/images/puzzle?${params}`);
+}
+
+export function submitPuzzleResult(
+  sessionId: string,
+  flaggedIds: string[],
+  actualAiIds: string[],
+): Promise<{ delta: ScoreDelta; score: ScoreState; round: number }> {
+  return request('/session/result', {
+    method: 'POST',
+    body: JSON.stringify({ sessionId, flaggedIds, actualAiIds }),
   });
 }

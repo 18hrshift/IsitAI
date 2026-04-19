@@ -2,3 +2,14 @@ node_modules
 dist
 .env
 *.log
+
+# Dataset images — too large for GitHub (1GB+), generated locally
+server/data/dataset/easy/
+server/data/dataset/medium/
+server/data/dataset/hard/
+server/data/dataset/images/
+
+# Misc large files
+*.deb
+*.zip
+SpotSlop/

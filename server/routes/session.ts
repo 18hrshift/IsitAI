@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { v4 } from '../lib/uuid';
-import type { GameSession, ScoreState, SessionStartRequest, SessionResultRequest, GridResultRequest } from '../../shared/types';
-import { calculateSingleGuess, calculateSideBySide, calculateGridScore } from '../lib/scoringEngine';
+import type { GameSession, ScoreState, SessionStartRequest, SessionResultRequest, GridResultRequest, PuzzleResultRequest, MinesweeperResultRequest } from '../../shared/types';
+import { calculateSingleGuess, calculateSideBySide, calculateGridScore, calculatePuzzleScore, calculateMinesweeperScore } from '../lib/scoringEngine';
 
 const router = Router();
 const sessions = new Map<string, GameSession>();
@@ -13,7 +13,7 @@ function freshScore(): ScoreState {
 router.post('/start', (req, res) => {
   const { mode } = req.body as SessionStartRequest;
 
-  if (!mode || !['single-guess', 'side-by-side', 'grid-hunt'].includes(mode)) {
+  if (!mode || !['single-guess', 'side-by-side', 'grid-hunt', 'grid-puzzle', 'minesweeper'].includes(mode)) {
     res.status(400).json({ error: 'Invalid game mode', code: 'INVALID_MODE' });
     return;
   }
@@ -41,7 +41,12 @@ router.post('/result', (req, res) => {
 
   let delta;
 
-  if ('selectedIds' in body && 'actualAiIds' in body) {
+  if ('won' in body && 'cellsRevealed' in body) {
+    const b = body as unknown as MinesweeperResultRequest;
+    delta = calculateMinesweeperScore(b.won, b.cellsRevealed, b.totalSafe, session.score.streak);
+  } else if ('flaggedIds' in body && 'actualAiIds' in body) {
+    delta = calculatePuzzleScore((body as PuzzleResultRequest).flaggedIds, body.actualAiIds);
+  } else if ('selectedIds' in body && 'actualAiIds' in body) {
     delta = calculateGridScore(body.selectedIds, body.actualAiIds);
   } else if ('correct' in body) {
     if (session.mode === 'side-by-side') {

@@ -1,5 +1,5 @@
 import type { ImagePair, ImageCategory, Difficulty } from '../../shared/types';
-import type { PairProvider } from './imageProvider';
+import type { PairProvider, GenerationOptions } from './imageProvider';
 import { PixabayProvider } from './pixabayProvider';
 
 interface Prediction {
@@ -115,7 +115,7 @@ const SUBJECTS: Array<{ prompt: string; negativePrompt: string; category: ImageC
   {
     prompt: 'abstract liquid art, iridescent colors, macro, studio lighting',
     negativePrompt: 'people, text, logo, landscape',
-    category: 'abstract',
+    category: 'macro',
   },
 ];
 
@@ -144,12 +144,13 @@ export class ReplicateProvider implements PairProvider {
     return this.apiKey.length > 0;
   }
 
-  async getPairs(count: number): Promise<ImagePair[]> {
+  async getPairs(count: number, options: GenerationOptions = {}): Promise<ImagePair[]> {
     const pairs: ImagePair[] = [];
 
     const tasks = Array.from({ length: count }, (_, i) => {
-      const subject = SUBJECTS[i % SUBJECTS.length];
-      const difficulty = this.assignDifficulty(i, count);
+      let subject = SUBJECTS[i % SUBJECTS.length];
+      if (options.category) subject = { ...subject, category: options.category };
+      const difficulty = options.difficulty ?? this.assignDifficulty(i, count);
       return this.buildPair(subject, difficulty, i).catch((err) => {
         console.warn(`[replicate] Skipping pair ${i} (${difficulty}):`, (err as Error).message);
         return null;

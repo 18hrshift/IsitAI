@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 interface ResultOverlayProps {
   correct: boolean;
@@ -6,80 +6,75 @@ interface ResultOverlayProps {
   onContinue: () => void;
 }
 
-export default function ResultOverlay({ correct, breakdown, onContinue }: ResultOverlayProps) {
-  return (
-    <div className="result-overlay" onClick={onContinue} role="button" tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onContinue(); }}>
-      <div className={`result-overlay__card ${correct ? 'result-overlay__card--correct' : 'result-overlay__card--wrong'}`}>
-        <div className="result-overlay__icon">{correct ? 'CORRECT' : 'WRONG'}</div>
-        <p className="result-overlay__breakdown">{breakdown}</p>
-        <span className="result-overlay__hint">Click or press Enter to continue</span>
-      </div>
+const FLASH_MS = 1500;
 
-      <style>{`
-        .result-overlay {
-          position: fixed;
-          inset: 0;
-          z-index: 100;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: rgba(10, 10, 12, 0.85);
-          backdrop-filter: blur(8px);
-          animation: fadeIn 0.2s ease-out;
-          cursor: pointer;
-        }
-        .result-overlay__card {
-          text-align: center;
-          padding: var(--space-10) var(--space-12);
-          border-radius: var(--radius-xl);
-          border: 2px solid;
-          animation: glitchIn 0.4s ease-out;
-        }
-        .result-overlay__card--correct {
-          background: var(--color-success-dim);
-          border-color: var(--color-success);
-        }
-        .result-overlay__card--wrong {
-          background: var(--color-danger-dim);
-          border-color: var(--color-danger);
-        }
-        .result-overlay__icon {
-          font-family: var(--font-mono);
-          font-size: var(--text-4xl);
-          font-weight: 700;
-          letter-spacing: 0.1em;
-          margin-bottom: var(--space-4);
-        }
-        .result-overlay__card--correct .result-overlay__icon {
-          color: var(--color-success);
-          text-shadow: 0 0 30px var(--color-success);
-        }
-        .result-overlay__card--wrong .result-overlay__icon {
-          color: var(--color-danger);
-          text-shadow: 0 0 30px var(--color-danger);
-        }
-        .result-overlay__breakdown {
-          font-family: var(--font-mono);
-          font-size: var(--text-base);
-          color: var(--color-text-secondary);
-          margin-bottom: var(--space-6);
-        }
-        .result-overlay__hint {
-          font-size: var(--text-sm);
-          color: var(--color-text-muted);
-        }
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes glitchIn {
-          0% { transform: translateX(-5px) skewX(-2deg); opacity: 0; }
-          20% { transform: translateX(3px) skewX(1deg); }
-          40% { transform: translateX(-2px) skewX(-0.5deg); }
-          100% { transform: translateX(0) skewX(0); opacity: 1; }
-        }
-      `}</style>
+export default function ResultOverlay({ correct, breakdown, onContinue }: ResultOverlayProps) {
+  useEffect(() => {
+    const t = setTimeout(onContinue, FLASH_MS);
+    return () => clearTimeout(t);
+  }, [onContinue]);
+
+  return (
+    <div
+      className={`flash flash--${correct ? 'correct' : 'wrong'}`}
+      onClick={onContinue}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onContinue(); }}
+    >
+      <div className="flash__bg" />
+      <div className="flash__core">
+        <h2 className="flash__verdict">{correct ? 'Correct' : 'Wrong'}</h2>
+        <p className="flash__note">{breakdown}</p>
+        <div className="flash__pill">
+          <span className="flash__pill-label">Click to skip</span>
+        </div>
+      </div>
+      <style>{flashStyles}</style>
     </div>
   );
 }
+
+const flashStyles = `
+  .flash {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .flash__bg {
+    position: absolute; inset: 0; opacity: 0.97;
+    transition: background 240ms ease;
+  }
+  .flash--correct .flash__bg { background: color-mix(in oklch, var(--correct) 16%, var(--bg)); }
+  .flash--wrong   .flash__bg { background: color-mix(in oklch, var(--wrong)   16%, var(--bg)); }
+  .flash__core {
+    position: relative; text-align: center;
+    animation: flash-enter 280ms cubic-bezier(.2,1.3,.4,1) both;
+  }
+  @keyframes flash-enter {
+    from { transform: translateY(10px) scale(.95); opacity: 0; }
+    to   { transform: translateY(0)    scale(1);   opacity: 1; }
+  }
+  .flash__verdict {
+    font-family: var(--display); font-style: italic;
+    font-size: clamp(96px, 18vw, 220px); font-weight: 300;
+    line-height: 0.88; letter-spacing: -0.04em; margin: 0;
+    font-variation-settings: "opsz" 144, "SOFT" 100;
+  }
+  .flash--correct .flash__verdict { color: var(--correct); }
+  .flash--wrong   .flash__verdict { color: var(--wrong); }
+  .flash__note {
+    font-family: var(--mono); font-size: 12px;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--ink-2); margin: 18px 0 0;
+  }
+  .flash__pill {
+    display: inline-flex; margin-top: 28px;
+    padding: 10px 22px; border-radius: var(--radius-xl);
+    border: 1px solid var(--line); background: var(--panel);
+  }
+  .flash__pill-label {
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3);
+  }
+`;

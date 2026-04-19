@@ -1,11 +1,11 @@
 import type { ImagePair } from '../../shared/types';
-import type { PairProvider } from '../providers/imageProvider';
+import type { PairProvider, GenerationOptions } from '../providers/imageProvider';
 
 export class PairBuilder {
   constructor(private provider: PairProvider) {}
 
-  async buildPairs(count: number): Promise<ImagePair[]> {
-    return this.provider.getPairs(count);
+  async buildPairs(count: number, options?: GenerationOptions): Promise<ImagePair[]> {
+    return this.provider.getPairs(count, options);
   }
 
   getProviderName(): string {

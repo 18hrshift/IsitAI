@@ -1,17 +1,40 @@
-export type GameMode = 'single-guess' | 'side-by-side' | 'grid-hunt';
+export type GameMode = 'single-guess' | 'side-by-side' | 'side-by-side-mixed' | 'grid-hunt' | 'grid-puzzle' | 'minesweeper';
 
 export type ImageCategory =
   | 'landscape'
   | 'portrait'
   | 'architecture'
   | 'nature'
-  | 'abstract'
   | 'food'
   | 'animals'
-  | 'urban';
+  | 'urban'
+  | 'sports'
+  | 'travel'
+  | 'street'
+  | 'weather'
+  | 'underwater'
+  | 'aerial'
+  | 'night'
+  | 'fashion'
+  | 'macro';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type GameDifficultySelector = Difficulty | 'random';
+
+export interface PixabayMeta {
+  pixabayId: number;
+  photographer: string;
+  photographerUrl: string;
+  pageURL: string;
+  tags: string;
+}
+
+export interface AiMeta {
+  provider: string;
+  model: string;
+  denoise: number;
+  prompt: string;
+}
 
 export interface ImagePair {
   id: string;
@@ -20,6 +43,56 @@ export interface ImagePair {
   category: ImageCategory;
   difficulty: Difficulty;
   isAiActuallyGenerated: boolean;
+  generatedAt?: string;
+  pixabayMeta?: PixabayMeta;
+  aiMeta?: AiMeta;
+}
+
+// Admin API types
+
+export interface CategoryCount {
+  category: ImageCategory;
+  count: number;
+}
+
+export interface DifficultyStatus {
+  count: number;
+  target: number;
+  isGenerating: boolean;
+  isStopped: boolean;
+  byCategory: Partial<Record<ImageCategory, number>>;
+}
+
+export interface AdminStatus {
+  difficulties: Record<Difficulty, DifficultyStatus>;
+  totalPairs: number;
+  providerName: string;
+}
+
+export interface AdminStartRequest {
+  difficulty: Difficulty;
+  category?: ImageCategory;
+  batchSize?: number;
+}
+
+export interface AdminStopRequest {
+  difficulty: Difficulty;
+}
+
+export interface BrowsePair {
+  index: number;
+  realUrl: string;
+  aiUrl: string;
+  difficulty: Difficulty;
+  category: ImageCategory;
+  generatedAt?: string;
+  pixabayMeta?: PixabayMeta;
+  aiMeta?: AiMeta;
+}
+
+export interface AdminBrowseResponse {
+  pairs: BrowsePair[];
+  total: number;
 }
 
 export interface RoundResult {
@@ -73,6 +146,53 @@ export interface GridResponse {
     isAi: boolean;
   }>;
   roundNumber: number;
+}
+
+export interface PuzzleImage {
+  id: string;
+  url: string;
+  isAi: boolean;
+  row: number;
+  col: number;
+}
+
+export interface PuzzleResponse {
+  images: PuzzleImage[];
+  rowCounts: number[];
+  colCounts: number[];
+  rows: number;
+  cols: number;
+  roundNumber: number;
+}
+
+export interface PuzzleResultRequest {
+  sessionId: string;
+  flaggedIds: string[];
+  actualAiIds: string[];
+}
+
+export interface MinesweeperImage {
+  id: string;
+  url: string;
+  isAi: boolean;
+  row: number;
+  col: number;
+  adjacentAi: number;
+}
+
+export interface MinesweeperResponse {
+  images: MinesweeperImage[];
+  rows: number;
+  cols: number;
+  mineCount: number;
+  roundNumber: number;
+}
+
+export interface MinesweeperResultRequest {
+  sessionId: string;
+  won: boolean;
+  cellsRevealed: number;
+  totalSafe: number;
 }
 
 export interface SessionStartRequest {

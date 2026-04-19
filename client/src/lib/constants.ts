@@ -11,3 +11,11 @@ export const POINTS = {
 export const TIMER_DURATION_MS = 15_000;
 export const ROUNDS_PER_GAME = 10;
 export const GRID_SIZE = 6;
+export const PUZZLE_ROUNDS = 5;
+export const MINESWEEPER_ROUNDS = 5;
+export const PUZZLE_GRID_SIZE: Record<string, number> = {
+  easy: 4,
+  medium: 6,
+  hard: 8,
+  random: 6,
+};

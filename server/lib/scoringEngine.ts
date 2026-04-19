@@ -65,6 +65,62 @@ export function calculateSideBySide(correct: boolean, streakCount: number): Scor
   };
 }
 
+export function calculateMinesweeperScore(
+  won: boolean,
+  cellsRevealed: number,
+  totalSafe: number,
+  streakCount: number,
+): ScoreDelta {
+  if (won) {
+    const base = 600;
+    const withStreak = applyStreak(base, streakCount + 1);
+    return {
+      points: withStreak,
+      streakChange: 1,
+      breakdown: `Board cleared! +${withStreak} points (streak: ${streakCount + 1})`,
+    };
+  }
+  const partial = Math.round((cellsRevealed / Math.max(totalSafe, 1)) * 200);
+  return {
+    points: partial,
+    streakChange: -streakCount,
+    breakdown: `Hit a mine. ${cellsRevealed}/${totalSafe} safe tiles revealed. +${partial} points.`,
+  };
+}
+
+export function calculatePuzzleScore(flaggedIds: string[], actualAiIds: string[]): ScoreDelta {
+  const actualSet = new Set(actualAiIds);
+  const flaggedSet = new Set(flaggedIds);
+
+  let correctFlags = 0;
+  let falsePositives = 0;
+
+  for (const id of flaggedSet) {
+    if (actualSet.has(id)) correctFlags++;
+    else falsePositives++;
+  }
+
+  const missedAi = actualSet.size - correctFlags;
+  const isPerfect = correctFlags === actualSet.size && falsePositives === 0;
+
+  let points = correctFlags * 100;
+  points += falsePositives * -40;
+
+  if (isPerfect) points += 400;
+
+  const parts: string[] = [];
+  if (correctFlags > 0) parts.push(`${correctFlags} AI found (+${correctFlags * 100})`);
+  if (falsePositives > 0) parts.push(`${falsePositives} false positives (${falsePositives * -40})`);
+  if (missedAi > 0) parts.push(`${missedAi} missed`);
+  if (isPerfect) parts.push('Perfect! +400 bonus');
+
+  return {
+    points,
+    streakChange: isPerfect ? 1 : 0,
+    breakdown: parts.join('. ') || 'No images flagged.',
+  };
+}
+
 export function calculateGridScore(selectedIds: string[], actualAiIds: string[]): ScoreDelta {
   const actualSet = new Set(actualAiIds);
   const selectedSet = new Set(selectedIds);

@@ -43,7 +43,7 @@ export function useRound(): UseRoundReturn {
           roundNumber: prev.roundNumber + 1,
         }));
       } else {
-        const data = await fetchPair(difficulty);
+        const data = await fetchPair(difficulty, mode === 'side-by-side-mixed');
         setState((prev) => ({
           ...prev,
           phase: 'playing',

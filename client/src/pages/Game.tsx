@@ -1,14 +1,24 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import type { GameMode } from '@shared/types';
 import { useGame } from '../hooks/useGame';
 import GameBoard from '../components/GameBoard';
 import ScorePanel from '../components/ScorePanel';
-import TimerBar from '../components/TimerBar';
 import ResultOverlay from '../components/ResultOverlay';
 import ErrorBoundary from '../components/ErrorBoundary';
+import Icon from '../lib/icons';
+import { ROUNDS_PER_GAME } from '../lib/constants';
 
-const VALID_MODES: GameMode[] = ['single-guess', 'side-by-side', 'grid-hunt'];
+const VALID_MODES: GameMode[] = ['single-guess', 'side-by-side', 'side-by-side-mixed', 'grid-hunt', 'minesweeper'];
+
+const MODE_PROMPTS: Record<GameMode, React.ReactNode> = {
+  'single-guess':       <>Real — or <em>AI</em>?</>,
+  'side-by-side':       <>Which one is <em>AI</em>?</>,
+  'side-by-side-mixed': <>Which one is <em>AI</em>?</>,
+  'grid-hunt':          <>Catch every <em>AI photo</em>.</>,
+  'grid-puzzle':        <>Flag every <em>AI image</em>.</>,
+  'minesweeper':        <>Clear the board. Avoid the <em>AI</em>.</>,
+};
 
 function GameInner() {
   const { mode } = useParams<{ mode: string }>();
@@ -16,39 +26,65 @@ function GameInner() {
   const navigate = useNavigate();
   const game = useGame();
 
+  const [marks, setMarks] = useState<Array<'correct' | 'wrong'>>([]);
+
   const gameMode = mode as GameMode;
 
   useEffect(() => {
-    if (!mode || !VALID_MODES.includes(gameMode)) {
-      navigate('/');
-      return;
-    }
-
+    if (!mode || !VALID_MODES.includes(gameMode)) { navigate('/'); return; }
     const difficulty = searchParams.get('diff') || undefined;
     game.startGame(gameMode, difficulty);
+    setMarks([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (game.isGameOver) {
-      navigate('/results', {
-        state: { score: game.score.score },
+    if (game.isGameOver) navigate('/results', { state: { score: game.score.score } });
+  }, [game.isGameOver, game.score.score, navigate]);
+
+  useEffect(() => {
+    if (game.round.phase === 'revealing' && game.round.lastCorrect !== null) {
+      setMarks(prev => {
+        const next = [...prev];
+        next[game.round.roundNumber - 1] = game.round.lastCorrect! ? 'correct' : 'wrong';
+        return next;
       });
     }
-  }, [game.isGameOver, game.score.score, navigate]);
+  }, [game.round.phase, game.round.lastCorrect, game.round.roundNumber]);
+
+  const roundNum = game.round.roundNumber;
 
   return (
     <div className="game-page">
-      <header className="game-page__header">
-        <button className="game-page__back" onClick={() => navigate('/')}>
-          &larr; EXIT
+      <header className="game-topbar">
+        <div className="brand">
+          <span className="brand-sep" />
+          <span className="brand-name">IsIt<em>AI</em></span>
+        </div>
+        <div className="game-topbar-center">
+          <ScorePanel score={game.score.score} roundNumber={roundNum} totalRounds={ROUNDS_PER_GAME} />
+        </div>
+        <button className="icon-btn" title="Exit game" onClick={() => navigate('/')}>
+          <Icon name="close" size={16} />
         </button>
-        <ScorePanel score={game.score.score} />
       </header>
 
-      <TimerBar progress={game.timer.progress} timeRemaining={game.timer.timeRemaining} />
+      <main className="game-stage">
+        <div className="game-head">
+          <h2 className="game-prompt">
+            {MODE_PROMPTS[gameMode] ?? <>Is it <em>AI</em>?</>}
+          </h2>
+          <div className="round-meter">
+            {Array.from({ length: ROUNDS_PER_GAME }).map((_, i) => {
+              let cls = 'round-dot';
+              if (marks[i] === 'correct') cls += ' correct';
+              else if (marks[i] === 'wrong') cls += ' wrong';
+              else if (i === roundNum - 1) cls += ' current';
+              return <span key={i} className={cls} />;
+            })}
+          </div>
+        </div>
 
-      <main className="game-page__main">
         <GameBoard
           mode={gameMode}
           pair={game.round.pair}
@@ -69,47 +105,7 @@ function GameInner() {
         />
       )}
 
-      <style>{`
-        .game-page {
-          display: flex;
-          flex-direction: column;
-          min-height: 100vh;
-          padding: var(--space-4);
-          gap: var(--space-4);
-        }
-        .game-page__header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: var(--space-4);
-        }
-        .game-page__back {
-          font-family: var(--font-mono);
-          font-size: var(--text-sm);
-          color: var(--color-text-muted);
-          padding: var(--space-2) var(--space-3);
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-md);
-          transition: all var(--transition-fast);
-          letter-spacing: 0.05em;
-        }
-        .game-page__back:hover {
-          color: var(--color-text-primary);
-          border-color: var(--color-border-active);
-        }
-        .game-page__main {
-          flex: 1;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: var(--space-4) 0;
-        }
-        @media (max-width: 600px) {
-          .game-page__header {
-            flex-direction: column;
-          }
-        }
-      `}</style>
+      <style>{gameStyles}</style>
     </div>
   );
 }
@@ -121,3 +117,60 @@ export default function Game() {
     </ErrorBoundary>
   );
 }
+
+const gameStyles = `
+  .game-page { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── Topbar ── */
+  .game-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 32px; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in oklch, var(--bg) 86%, transparent);
+    backdrop-filter: blur(14px);
+    gap: 16px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand-name { font-family: var(--display); font-size: 22px; font-weight: 400; letter-spacing: -0.02em; font-style: italic; }
+  .brand-name em { font-style: normal; color: var(--accent); }
+  .brand-sep { width: 4px; height: 4px; border-radius: 99px; background: var(--accent); display: inline-block; transform: translateY(-4px); }
+  .game-topbar-center { flex: 1; display: flex; justify-content: center; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 99px; border: 1px solid var(--line);
+    color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center;
+    transition: all 160ms ease; flex-shrink: 0;
+  }
+  .icon-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+
+  /* ── Stage ── */
+  .game-stage {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    padding: 28px 40px 40px; max-width: 1440px; width: 100%; margin: 0 auto; gap: 20px;
+  }
+  .game-head {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 16px; width: 100%;
+  }
+  .game-prompt {
+    font-family: var(--display); font-weight: 300;
+    font-size: clamp(28px, 3.6vw, 42px);
+    letter-spacing: -0.02em; margin: 0;
+    font-variation-settings: "opsz" 96;
+  }
+  .game-prompt em { font-style: italic; color: var(--accent); }
+
+  /* ── Round meter ── */
+  .round-meter { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+  .round-dot { width: 22px; height: 4px; border-radius: 2px; background: var(--line); transition: background 200ms ease; }
+  .round-dot.correct { background: var(--correct); }
+  .round-dot.wrong   { background: var(--wrong); }
+  .round-dot.current { background: var(--accent); height: 6px; }
+
+  @media (max-width: 720px) {
+    .game-stage { padding: 20px 16px; }
+    .game-topbar { padding: 14px 20px; }
+    .game-topbar-center { display: none; }
+    .game-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .round-meter { flex-wrap: wrap; }
+  }
+`;

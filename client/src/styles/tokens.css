@@ -1,42 +1,35 @@
 :root {
-  /* Colors */
-  --color-bg: #0a0a0c;
-  --color-bg-elevated: #131318;
-  --color-bg-card: #1a1a22;
-  --color-bg-card-hover: #22222e;
-  --color-surface: #2a2a36;
-  --color-border: #2e2e3a;
-  --color-border-active: #4a4a5a;
+  /* ── Core design tokens ── */
+  --bg: oklch(0.13 0.012 290);
+  --ink: oklch(0.96 0.005 280);
+  --ink-2: oklch(0.78 0.015 290);
+  --ink-3: oklch(0.56 0.020 290);
+  --panel: oklch(0.18 0.015 290);
+  --panel-2: oklch(0.22 0.018 290);
+  --line: oklch(0.28 0.020 290);
+  --line-strong: oklch(0.40 0.025 295);
+  --accent: oklch(0.72 0.17 305);
+  --accent-2: oklch(0.80 0.13 305);
+  --accent-soft: oklch(0.28 0.08 305);
+  --on-accent: oklch(0.14 0.02 290);
+  --correct: oklch(0.80 0.17 150);
+  --wrong: oklch(0.72 0.22 25);
 
-  --color-text-primary: #e8e8ec;
-  --color-text-secondary: #8a8a9a;
-  --color-text-muted: #5a5a6a;
+  --display: "Fraunces", "Times New Roman", serif;
+  --sans: "Geist", system-ui, -apple-system, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
 
-  --color-accent: #b8ff57;
-  --color-accent-dim: rgba(184, 255, 87, 0.15);
-  --color-accent-glow: rgba(184, 255, 87, 0.3);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 99px;
 
-  --color-danger: #ff4757;
-  --color-danger-dim: rgba(255, 71, 87, 0.15);
-  --color-warning: #ffa502;
-  --color-success: #2ed573;
-  --color-success-dim: rgba(46, 213, 115, 0.15);
+  --shadow: 0 24px 60px -24px oklch(0 0 0 / 0.55), 0 2px 10px -4px oklch(0 0 0 / 0.35);
+  --shadow-card: 0 2px 8px oklch(0 0 0 / 0.4);
+  --shadow-elevated: var(--shadow);
 
-  /* Typography */
-  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 2rem;
-  --text-4xl: 2.5rem;
-  --text-5xl: 3.5rem;
-
-  /* Spacing */
+  /* ── Spacing ── */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -48,18 +41,62 @@
   --space-12: 3rem;
   --space-16: 4rem;
 
-  /* Radii */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /* ── Text scale ── */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.5rem;
+  --text-5xl: 3.5rem;
 
-  /* Shadows */
-  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.4);
-  --shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.6);
-
-  /* Transitions */
-  --transition-fast: 150ms ease;
-  --transition-normal: 250ms ease;
+  /* ── Transitions ── */
+  --transition-fast: 160ms ease;
+  --transition-normal: 260ms ease;
   --transition-slow: 400ms ease;
+
+  /* ── Legacy aliases (keeps Admin page working) ── */
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--panel);
+  --color-bg-card: var(--panel);
+  --color-bg-card-hover: var(--panel-2);
+  --color-surface: var(--panel-2);
+  --color-border: var(--line);
+  --color-border-active: var(--line-strong);
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--ink-2);
+  --color-text-muted: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-dim: var(--accent-soft);
+  --color-accent-glow: oklch(0.72 0.17 305 / 0.3);
+  --color-danger: var(--wrong);
+  --color-danger-dim: oklch(0.72 0.22 25 / 0.15);
+  --color-warning: oklch(0.80 0.14 85);
+  --color-success: var(--correct);
+  --color-success-dim: oklch(0.80 0.17 150 / 0.15);
+  --font-mono: var(--mono);
+  --font-display: var(--sans);
+}
+
+[data-theme="light"] {
+  --bg: oklch(0.97 0.008 80);
+  --ink: oklch(0.16 0.02 250);
+  --ink-2: oklch(0.38 0.02 250);
+  --ink-3: oklch(0.56 0.02 250);
+  --panel: oklch(1 0 0);
+  --panel-2: oklch(0.95 0.008 80);
+  --line: oklch(0.88 0.012 250);
+  --line-strong: oklch(0.76 0.020 250);
+  --accent: oklch(0.50 0.19 255);
+  --accent-2: oklch(0.44 0.21 255);
+  --accent-soft: oklch(0.93 0.06 255);
+  --on-accent: oklch(0.99 0 0);
+  --correct: oklch(0.52 0.17 150);
+  --wrong: oklch(0.56 0.22 25);
+  --shadow: 0 18px 40px -20px oklch(0.30 0.02 250 / 0.20), 0 2px 8px -4px oklch(0.30 0.02 250 / 0.10);
+  --color-accent-glow: oklch(0.50 0.19 255 / 0.3);
+  --color-danger-dim: oklch(0.56 0.22 25 / 0.15);
+  --color-success-dim: oklch(0.52 0.17 150 / 0.15);
 }
