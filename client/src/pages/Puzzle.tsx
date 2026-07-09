@@ -6,28 +6,22 @@ import ScorePanel from '../components/ScorePanel';
 import ResultOverlay from '../components/ResultOverlay';
 import ErrorBoundary from '../components/ErrorBoundary';
 import Icon from '../lib/icons';
-import { PUZZLE_ROUNDS } from '../lib/constants';
 
 function PuzzleInner() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const {
     phase, puzzle, flagged, revealed,
-    roundNumber, lastBreakdown, lastDelta, score, isGameOver,
+    roundNumber, lastBreakdown, lastDelta, score,
     startGame, toggleFlag, submitPuzzle, loadNextRound,
   } = usePuzzle();
 
   useEffect(() => {
     const diff = searchParams.get('diff') || undefined;
-    startGame(diff);
+    const size = searchParams.get('size') || undefined;
+    startGame(diff, size);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (isGameOver) navigate('/results', { state: { score } });
-  }, [isGameOver, score, navigate]);
-
-  const dots = Array.from({ length: PUZZLE_ROUNDS }, (_, i) => i);
 
   return (
     <div className="puzzle-page">
@@ -37,7 +31,7 @@ function PuzzleInner() {
           <span className="brand-name">IsIt<em>AI</em></span>
         </div>
         <div className="puzzle-topbar-center">
-          <ScorePanel score={score} roundNumber={roundNumber} totalRounds={PUZZLE_ROUNDS} />
+          <ScorePanel score={score} roundNumber={roundNumber} />
         </div>
         <button className="icon-btn" title="Exit game" onClick={() => navigate('/')}>
           <Icon name="close" size={16} />
@@ -49,14 +43,6 @@ function PuzzleInner() {
           <h2 className="puzzle-prompt">
             Flag every <em>AI image</em>. Use the hints.
           </h2>
-          <div className="round-meter">
-            {dots.map(i => {
-              let cls = 'round-dot';
-              if (i < roundNumber - 1) cls += ' correct';
-              else if (i === roundNumber - 1 && phase !== 'loading') cls += ' current';
-              return <span key={i} className={cls} />;
-            })}
-          </div>
         </div>
 
         {phase === 'loading' && (
@@ -124,7 +110,7 @@ const pageStyles = `
     padding: 28px 40px 40px; max-width: 900px; width: 100%; margin: 0 auto; gap: 20px;
   }
   .puzzle-head {
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex; justify-content: flex-start; align-items: center;
     gap: 16px; width: 100%;
   }
   .puzzle-prompt {
@@ -135,11 +121,6 @@ const pageStyles = `
   }
   .puzzle-prompt em { font-style: italic; color: var(--accent); }
 
-  .round-meter { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
-  .round-dot { width: 22px; height: 4px; border-radius: 2px; background: var(--line); transition: background 200ms ease; }
-  .round-dot.correct { background: var(--correct); }
-  .round-dot.current { background: var(--accent); height: 6px; }
-
   .puzzle-loading {
     font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em;
     text-transform: uppercase; color: var(--ink-3); margin-top: 60px;
@@ -147,9 +128,10 @@ const pageStyles = `
 
   @media (max-width: 720px) {
     .puzzle-stage { padding: 16px; }
-    .puzzle-topbar { padding: 14px 20px; }
-    .puzzle-topbar-center { display: none; }
+    .puzzle-topbar { padding: 14px 16px; gap: 10px; }
+    .puzzle-topbar-center { flex: 0 1 auto; min-width: 0; }
+    .brand { gap: 8px; }
+    .brand-name { font-size: 18px; }
     .puzzle-head { flex-direction: column; align-items: flex-start; gap: 12px; }
-    .round-meter { flex-wrap: wrap; }
   }
 `;

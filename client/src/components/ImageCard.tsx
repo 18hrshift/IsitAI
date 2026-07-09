@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import Icon from '../lib/icons';
+import { useTouchGesture } from '../hooks/useTouchGesture';
 
 interface ImageCardProps {
   src: string;
   alt: string;
   onClick?: () => void;
+  onZoom?: () => void;
+  touchTapBehavior?: 'click' | 'zoom';
   selected?: boolean;
   focused?: boolean;
   revealed?: boolean;
@@ -19,6 +22,8 @@ export default function ImageCard({
   src,
   alt,
   onClick,
+  onZoom,
+  touchTapBehavior = 'zoom',
   selected = false,
   focused = false,
   revealed = false,
@@ -30,21 +35,12 @@ export default function ImageCard({
 }: ImageCardProps) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
-  const [zoomed, setZoomed] = useState(false);
-  const [lbScale, setLbScale] = useState(1);
-  const [lbOffset, setLbOffset] = useState({ x: 0, y: 0 });
-  const lbDragRef = useRef({ active: false, lastX: 0, lastY: 0 });
-  const lbScaleRef = useRef(1);
-  useEffect(() => { lbScaleRef.current = lbScale; }, [lbScale]);
 
-  const closeLb = () => { setZoomed(false); setLbScale(1); setLbOffset({ x: 0, y: 0 }); };
-
-  useEffect(() => {
-    if (!zoomed) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') closeLb(); };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [zoomed]);
+  // Mouse click = game action. Touch tap = zoom to inspect (avoids accidental selections).
+  const gesture = useTouchGesture({
+    onTap: onClick,
+    onTouchTap: touchTapBehavior === 'click' ? onClick : onZoom,
+  });
 
   const cls = [
     'photo',
@@ -57,111 +53,68 @@ export default function ImageCard({
   ].filter(Boolean).join(' ');
 
   return (
-    <>
-      <div
-        className={cls}
-        onClick={onClick}
-        onKeyDown={(e) => { if (onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick(); } }}
-        role={onClick ? 'button' : undefined}
-        tabIndex={onClick ? 0 : undefined}
-        aria-label={alt}
-      >
-        {!loaded && !error && <div className="photo-skeleton" />}
-        {error && <div className="photo-error"><span>⚠</span><span>Failed to load</span></div>}
+    <div
+      className={cls}
+      onContextMenu={(e) => { e.preventDefault(); onZoom?.(); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); }
+      }}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={alt}
+      {...gesture}
+    >
+      {!loaded && !error && <div className="photo-skeleton" />}
+      {error && <div className="photo-error"><span>⚠</span><span>Failed to load</span></div>}
 
-        <img
-          src={src}
-          alt={alt}
-          onLoad={() => setLoaded(true)}
-          onError={() => setError(true)}
-          style={{ opacity: loaded && !error ? 1 : 0 }}
-          className="photo-img"
-          draggable={false}
-        />
+      <img
+        src={src}
+        alt={alt}
+        onLoad={() => setLoaded(true)}
+        onError={() => setError(true)}
+        style={{ opacity: loaded && !error ? 1 : 0 }}
+        className="photo-img"
+        draggable={false}
+      />
 
-        {/* Zoom button */}
-        {loaded && !error && (
-          <button
-            className="photo-zoom-btn"
-            onClick={(e) => { e.stopPropagation(); setZoomed(true); }}
-            aria-label="Zoom image"
-            title="Zoom (↑)"
-          >
-            <Icon name="zoom" size={14} />
-          </button>
-        )}
+      {/* Zoom button */}
+      {loaded && !error && (
+        <button
+          className="photo-zoom-btn"
+          onClick={(e) => { e.stopPropagation(); onZoom?.(); }}
+          onPointerDown={(e) => e.stopPropagation()}
+          aria-label="Zoom image"
+          title="Zoom (right-click or Z)"
+        >
+          <Icon name="zoom" size={14} />
+        </button>
+      )}
 
-        {/* Badge (A/B label for SxS, #01 for grid) */}
-        {badge && variant === 'sbs' && (
-          <span className="sbs-badge">{badge}</span>
-        )}
-        {badge && variant === 'grid' && (
-          <span className="hunt-num">{badge}</span>
-        )}
+      {/* Badge (A/B label for SxS, #01 for grid) */}
+      {badge && variant === 'sbs' && (
+        <span className="sbs-badge">{badge}</span>
+      )}
+      {badge && variant === 'grid' && (
+        <span className="hunt-num">{badge}</span>
+      )}
 
-        {/* Grid selected indicator */}
-        {variant === 'grid' && (
-          <>
-            <div className="hunt-ring" />
-            <div className="hunt-check"><Icon name="check" size={16} /></div>
-          </>
-        )}
+      {/* Grid selected indicator */}
+      {variant === 'grid' && (
+        <>
+          <div className="hunt-ring" />
+          <div className="hunt-check"><Icon name="check" size={16} /></div>
+        </>
+      )}
 
-        {/* Reveal overlay */}
-        {revealed && revealLabel && (
-          <div className={`photo-reveal ${revealCorrect ? 'photo-reveal--correct' : 'photo-reveal--wrong'}`}>
-            {revealLabel}
-          </div>
-        )}
-      </div>
-
-      {zoomed && (
-        <div className="photo-lightbox" onClick={closeLb} role="dialog" aria-modal="true">
-          <button className="photo-lightbox__close" onClick={closeLb} aria-label="Close">
-            <Icon name="close" size={18} />
-          </button>
-          {lbScale > 1 && (
-            <div className="photo-lightbox__zoom-badge">{Math.round(lbScale * 10) / 10}×</div>
-          )}
-          <img
-            src={src}
-            alt={alt}
-            className="photo-lightbox__img"
-            style={{
-              transform: `scale(${lbScale}) translate(${lbOffset.x / lbScale}px, ${lbOffset.y / lbScale}px)`,
-              cursor: lbScale > 1 ? 'grab' : 'default',
-              transformOrigin: 'center center',
-            }}
-            onClick={(e) => e.stopPropagation()}
-            onWheel={(e) => {
-              const delta = e.deltaY > 0 ? -0.3 : 0.3;
-              const next = Math.max(1, Math.min(lbScaleRef.current + delta, 8));
-              setLbScale(next);
-              if (next <= 1) setLbOffset({ x: 0, y: 0 });
-            }}
-            onPointerDown={(e) => {
-              if (lbScaleRef.current <= 1) return;
-              e.preventDefault();
-              e.currentTarget.setPointerCapture(e.pointerId);
-              lbDragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
-            }}
-            onPointerMove={(e) => {
-              if (!lbDragRef.current.active) return;
-              const dx = e.clientX - lbDragRef.current.lastX;
-              const dy = e.clientY - lbDragRef.current.lastY;
-              lbDragRef.current.lastX = e.clientX;
-              lbDragRef.current.lastY = e.clientY;
-              setLbOffset(off => ({ x: off.x + dx, y: off.y + dy }));
-            }}
-            onPointerUp={() => { lbDragRef.current.active = false; }}
-            onPointerCancel={() => { lbDragRef.current.active = false; }}
-            draggable={false}
-          />
+      {/* Reveal overlay */}
+      {revealed && revealLabel && (
+        <div className={`photo-reveal ${revealCorrect ? 'photo-reveal--correct' : 'photo-reveal--wrong'}`}>
+          {revealLabel}
         </div>
       )}
 
       <style>{cardStyles}</style>
-    </>
+    </div>
   );
 }
 
@@ -173,6 +126,7 @@ const cardStyles = `
     border-radius: var(--radius-xl);
     overflow: hidden;
     transition: transform 200ms ease, border-color 200ms ease;
+    touch-action: manipulation;
   }
   .photo--focused {
     outline: 2px solid var(--accent);
@@ -235,7 +189,10 @@ const cardStyles = `
   }
 
   /* Image */
-  .photo-img { width: 100%; height: 100%; object-fit: cover; transition: opacity 250ms ease; }
+  .photo-img {
+    width: 100%; height: 100%; object-fit: cover; transition: opacity 250ms ease;
+    -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+  }
   .photo-skeleton {
     position: absolute; inset: 0;
     background: linear-gradient(90deg, var(--panel-2) 25%, var(--panel) 50%, var(--panel-2) 75%);
@@ -262,6 +219,13 @@ const cardStyles = `
     display: flex; align-items: center; justify-content: center;
   }
   .photo:hover .photo-zoom-btn { opacity: 1; }
+  @media (hover: none), (pointer: coarse) {
+    .photo-zoom-btn {
+      opacity: 0.9;
+      min-width: 36px;
+      min-height: 36px;
+    }
+  }
 
   /* Reveal overlay */
   .photo-reveal {
@@ -276,34 +240,5 @@ const cardStyles = `
   @keyframes reveal-pop {
     from { opacity: 0; transform: scale(1.15); }
     to   { opacity: 1; transform: scale(1); }
-  }
-
-  /* Lightbox */
-  .photo-lightbox {
-    position: fixed; inset: 0; z-index: 1000;
-    background: rgba(0,0,0,0.92);
-    display: flex; align-items: center; justify-content: center;
-    animation: lb-fade 0.15s ease-out; overflow: hidden;
-  }
-  @keyframes lb-fade { from { opacity: 0; } to { opacity: 1; } }
-  .photo-lightbox__img {
-    max-width: 95vw; max-height: 92vh; object-fit: contain;
-    border-radius: var(--radius-xl);
-    box-shadow: 0 0 60px rgba(0,0,0,0.8);
-    user-select: none;
-  }
-  .photo-lightbox__close {
-    position: absolute; top: var(--space-4); right: var(--space-4);
-    color: #fff; background: rgba(255,255,255,0.1);
-    border-radius: var(--radius-md); padding: 8px;
-    display: flex; align-items: center; justify-content: center;
-    transition: background 160ms ease; z-index: 1;
-  }
-  .photo-lightbox__close:hover { background: rgba(255,255,255,0.2); }
-  .photo-lightbox__zoom-badge {
-    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,0.6); color: rgba(255,255,255,0.85);
-    font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em;
-    padding: 4px 10px; border-radius: 6px; pointer-events: none; z-index: 1;
   }
 `;

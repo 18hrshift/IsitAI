@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { GameMode, ImagePair, GridResponse } from '@shared/types';
 import ImageCard from './ImageCard';
+import ControlHints from './ControlHints';
+import ZoomModal from './ZoomModal';
+import { haptic } from '../lib/haptic';
 
 interface GameBoardProps {
   mode: GameMode;
@@ -26,24 +29,22 @@ export default function GameBoard({
   const [gridSelected, setGridSelected] = useState<Set<string>>(new Set());
   const [showAsAi, setShowAsAi] = useState<boolean>(() => Math.random() > 0.5);
   const [focusedIdx, setFocusedIdx] = useState(0);
-  const [kbZoomed, setKbZoomed] = useState(false);
-  const [kbScale, setKbScale] = useState(1);
-  const [kbOffset, setKbOffset] = useState({ x: 0, y: 0 });
-  const kbDragRef = useRef({ active: false, lastX: 0, lastY: 0 });
-  const kbZoomedRef = useRef(false);
-  const kbScaleRef = useRef(1);
+  const [zoomed, setZoomed] = useState(false);
+  const gridSelectedRef = useRef(gridSelected);
 
   const modeRef = useRef(mode);
   const gridImagesRef = useRef(gridImages);
   const showAsAiRef = useRef(showAsAi);
   const pairRef = useRef(pair);
+  const focusedIdxRef = useRef(focusedIdx);
+  const zoomedRef = useRef(zoomed);
   modeRef.current = mode;
   gridImagesRef.current = gridImages;
   showAsAiRef.current = showAsAi;
   pairRef.current = pair;
-
-  useEffect(() => { kbZoomedRef.current = kbZoomed; }, [kbZoomed]);
-  useEffect(() => { kbScaleRef.current = kbScale; }, [kbScale]);
+  focusedIdxRef.current = focusedIdx;
+  zoomedRef.current = zoomed;
+  gridSelectedRef.current = gridSelected;
 
   useEffect(() => {
     if (pair) setShowAsAi(Math.random() > 0.5);
@@ -51,115 +52,124 @@ export default function GameBoard({
 
   useEffect(() => {
     setFocusedIdx(0);
-    setKbZoomed(false);
-    setKbScale(1);
-    setKbOffset({ x: 0, y: 0 });
+    setZoomed(false);
   }, [pair?.id, gridImages]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      const arrows = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
-      if (!arrows.includes(e.key) && e.key !== 'Escape') return;
+      // ZoomModal intercepts arrow/escape keys when open via capture phase; skip here
+      if (zoomedRef.current) return;
+
+      const handledKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'W', 'a', 'A', 's', 'S', 'd', 'D', 'Enter', ' ', 'f', 'F', 'z', 'Z'];
+      if (!handledKeys.includes(e.key)) return;
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       e.preventDefault();
 
       const m = modeRef.current;
       const imgs = gridImagesRef.current;
+      const idx = focusedIdxRef.current;
 
-      if (e.key === 'Escape') {
-        setKbZoomed(false); setKbScale(1); setKbOffset({ x: 0, y: 0 }); return;
-      }
-      if (e.key === 'ArrowUp') {
-        if (!kbZoomedRef.current) { setKbZoomed(true); }
-        else { const next = Math.min(kbScaleRef.current + 0.5, 8); setKbScale(next); }
+      const canZoom =
+        (m === 'single-guess' && Boolean(pairRef.current)) ||
+        ((m === 'side-by-side' || m === 'side-by-side-mixed') && Boolean(pairRef.current)) ||
+        (m === 'grid-hunt' && Boolean(imgs?.[idx]));
+
+      if ((e.key === 'z' || e.key === 'Z') && canZoom) {
+        setZoomed(true);
         return;
       }
-      if (e.key === 'ArrowDown') {
-        if (kbZoomedRef.current) {
-          const next = Math.max(1, kbScaleRef.current - 0.5);
-          setKbScale(next);
-          if (next <= 1) { setKbZoomed(false); setKbOffset({ x: 0, y: 0 }); }
+
+      const toggleFocusedGrid = () => {
+        if (m !== 'grid-hunt' || !imgs?.[idx]) return;
+        const id = imgs[idx].id;
+        setGridSelected(prev => {
+          const next = new Set(prev);
+          next.has(id) ? next.delete(id) : next.add(id);
+          return next;
+        });
+        haptic('tap');
+      };
+
+      if (e.key === 'Enter' || e.key === ' ') {
+        if (m === 'side-by-side' || m === 'side-by-side-mixed') {
+          if (e.key !== 'Enter') return;
+          const p = pairRef.current;
+          if (!p || phase !== 'playing') return;
+          const aiIsLeft = showAsAiRef.current;
+          onSideBySidePick(idx === 0 ? aiIsLeft : !aiIsLeft);
+        } else if (m === 'grid-hunt') {
+          if (e.key === 'Enter' && imgs) {
+            if (gridSelectedRef.current.size === 0) return;
+            const actualAiIds = imgs.filter(img => img.isAi).map(img => img.id);
+            onGridSubmit(Array.from(gridSelectedRef.current), actualAiIds);
+          } else {
+            toggleFocusedGrid();
+          }
         }
         return;
       }
-      if (e.key === 'ArrowLeft') {
-        if (m === 'side-by-side') setFocusedIdx(0);
-        if (m === 'grid-hunt' && imgs) setFocusedIdx(i => Math.max(0, i - 1));
-        setKbScale(1); setKbOffset({ x: 0, y: 0 });
+
+      if (e.key === 'f' || e.key === 'F') {
+        toggleFocusedGrid();
+        return;
       }
-      if (e.key === 'ArrowRight') {
-        if (m === 'side-by-side') setFocusedIdx(1);
-        if (m === 'grid-hunt' && imgs) setFocusedIdx(i => Math.min(imgs.length - 1, i + 1));
-        setKbScale(1); setKbOffset({ x: 0, y: 0 });
+
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        if (m === 'single-guess') {
+          const p = pairRef.current;
+          if (!p || phase !== 'playing') return;
+          onSingleGuess(false, showAsAiRef.current);
+        }
+        if (m === 'side-by-side' || m === 'side-by-side-mixed') setFocusedIdx(0);
+        else if (m === 'grid-hunt' && imgs) setFocusedIdx(i => Math.max(0, i - 1));
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        if (m === 'single-guess') {
+          const p = pairRef.current;
+          if (!p || phase !== 'playing') return;
+          onSingleGuess(true, showAsAiRef.current);
+        }
+        if (m === 'side-by-side' || m === 'side-by-side-mixed') setFocusedIdx(1);
+        else if (m === 'grid-hunt' && imgs) setFocusedIdx(i => Math.min(imgs.length - 1, i + 1));
+        return;
+      }
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        if (m === 'grid-hunt' && imgs) setFocusedIdx(i => Math.max(0, i - 3));
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        if (m === 'grid-hunt' && imgs) setFocusedIdx(i => Math.min(imgs.length - 1, i + 3));
+        return;
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, []);
+  }, [onGridSubmit, onSideBySidePick, onSingleGuess, phase]);
 
-  function getFocusedUrl(): string | null {
+  function getUrlAtIdx(idx: number): string | null {
     if ((mode === 'side-by-side' || mode === 'side-by-side-mixed') && pair) {
       const urls = [
         showAsAi ? pair.aiImageUrl : pair.realImageUrl,
         showAsAi ? pair.realImageUrl : pair.aiImageUrl,
       ];
-      return urls[focusedIdx] ?? urls[0];
+      return urls[idx] ?? null;
     }
     if (mode === 'single-guess' && pair) return showAsAi ? pair.aiImageUrl : pair.realImageUrl;
-    if (mode === 'grid-hunt' && gridImages) return gridImages[focusedIdx]?.url ?? null;
+    if (mode === 'grid-hunt' && gridImages) return gridImages[idx]?.url ?? null;
     return null;
   }
 
-  const closeKbLightbox = () => { setKbZoomed(false); setKbScale(1); setKbOffset({ x: 0, y: 0 }); };
+  function getImageCount(): number {
+    if (mode === 'single-guess') return 1;
+    if (mode === 'side-by-side' || mode === 'side-by-side-mixed') return 2;
+    if (mode === 'grid-hunt' && gridImages) return gridImages.length;
+    return 1;
+  }
 
-  const kbLightbox = kbZoomed ? (() => {
-    const src = getFocusedUrl();
-    if (!src) return null;
-    return (
-      <div className="kb-lightbox" onClick={closeKbLightbox} role="dialog" aria-modal="true">
-        <button className="kb-lightbox__close" onClick={closeKbLightbox} aria-label="Close">✕</button>
-        {kbScale > 1 && (
-          <div className="kb-lightbox__zoom-badge">{Math.round(kbScale * 10) / 10}×</div>
-        )}
-        <img
-          src={src}
-          alt="Zoomed"
-          className="kb-lightbox__img"
-          style={{
-            transform: `scale(${kbScale}) translate(${kbOffset.x / kbScale}px, ${kbOffset.y / kbScale}px)`,
-            cursor: kbScale > 1 ? 'grab' : 'default',
-            transformOrigin: 'center center',
-          }}
-          onClick={(e) => e.stopPropagation()}
-          onWheel={(e) => {
-            const delta = e.deltaY > 0 ? -0.3 : 0.3;
-            const next = Math.max(1, Math.min(kbScaleRef.current + delta, 8));
-            setKbScale(next);
-            if (next <= 1) setKbOffset({ x: 0, y: 0 });
-          }}
-          onPointerDown={(e) => {
-            if (kbScaleRef.current <= 1) return;
-            e.preventDefault();
-            e.currentTarget.setPointerCapture(e.pointerId);
-            kbDragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
-          }}
-          onPointerMove={(e) => {
-            if (!kbDragRef.current.active) return;
-            const dx = e.clientX - kbDragRef.current.lastX;
-            const dy = e.clientY - kbDragRef.current.lastY;
-            kbDragRef.current.lastX = e.clientX;
-            kbDragRef.current.lastY = e.clientY;
-            setKbOffset(off => ({ x: off.x + dx, y: off.y + dy }));
-          }}
-          onPointerUp={() => { kbDragRef.current.active = false; }}
-          onPointerCancel={() => { kbDragRef.current.active = false; }}
-          draggable={false}
-        />
-        <style>{kbLightboxStyles}</style>
-      </div>
-    );
-  })() : null;
+  const zoomSrc = getUrlAtIdx(focusedIdx);
+  const imgCount = getImageCount();
 
   if (phase === 'loading') {
     return (
@@ -185,29 +195,39 @@ export default function GameBoard({
             revealCorrect={lastCorrect ?? false}
             focused={true}
             variant="default"
+            onZoom={() => setZoomed(true)}
           />
         </div>
         {phase === 'playing' && (
           <div className="single-actions">
-            <button className="verdict-btn" onClick={() => onSingleGuess(false, isAi)}>
-              <span className="verdict-key">R</span>
+            <button className="verdict-btn verdict-btn--real" onClick={() => { haptic('tap'); onSingleGuess(false, isAi); }}>
+              <span className="verdict-dir verdict-dir--real">←</span>
               <span className="verdict-text">
                 <p className="verdict-label">Real photo</p>
-                <p className="verdict-sub">Taken with a camera</p>
+                <p className="verdict-sub">Click to pick</p>
               </span>
-              <span className="verdict-arrow">→</span>
             </button>
-            <button className="verdict-btn" onClick={() => onSingleGuess(true, isAi)}>
-              <span className="verdict-key">A</span>
+            <button className="verdict-btn verdict-btn--ai" onClick={() => { haptic('tap'); onSingleGuess(true, isAi); }}>
+              <span className="verdict-dir verdict-dir--ai">→</span>
               <span className="verdict-text">
                 <p className="verdict-label">AI-generated</p>
-                <p className="verdict-sub">Made by a model</p>
+                <p className="verdict-sub">Click to pick</p>
               </span>
-              <span className="verdict-arrow">→</span>
             </button>
           </div>
         )}
-        {kbLightbox}
+        <ControlHints
+          desktop="Click Real photo or AI-generated to judge. ←/A picks Real, →/D picks AI. Right-click or Z zooms."
+          touch="Tap image to zoom and inspect. Use the verdict buttons below to judge."
+          actions={phase === 'playing' ? [
+            { id: 'real', label: 'Real', hint: '←', onClick: () => { haptic('tap'); onSingleGuess(false, isAi); } },
+            { id: 'ai', label: 'AI', hint: '→', onClick: () => { haptic('tap'); onSingleGuess(true, isAi); }, tone: 'primary' },
+          ] : []}
+          className="gb-controls"
+        />
+        {zoomed && zoomSrc && (
+          <ZoomModal src={zoomSrc} alt="Zoomed image" onClose={() => setZoomed(false)} />
+        )}
         <style>{gbStyles}</style>
       </div>
     );
@@ -218,6 +238,16 @@ export default function GameBoard({
     const leftUrl  = swapped ? pair.aiImageUrl  : pair.realImageUrl;
     const rightUrl = swapped ? pair.realImageUrl : pair.aiImageUrl;
     const aiIsLeft = swapped;
+    const pickSide = (idx: number, pickedCorrectly: boolean) => {
+      if (phase !== 'playing') return;
+      if (focusedIdx !== idx) {
+        setFocusedIdx(idx);
+        haptic('tap');
+        return;
+      }
+      haptic('tap');
+      onSideBySidePick(pickedCorrectly);
+    };
 
     return (
       <div className="gb gb--sbs">
@@ -227,16 +257,18 @@ export default function GameBoard({
             alt="Image A"
             variant="sbs"
             badge="A"
-            onClick={phase === 'playing' ? () => onSideBySidePick(aiIsLeft) : undefined}
+            onClick={phase === 'playing' ? () => pickSide(0, aiIsLeft) : undefined}
+            onZoom={() => { setFocusedIdx(0); setZoomed(true); }}
+            touchTapBehavior="zoom"
             revealed={phase === 'revealing'}
             revealLabel={aiIsLeft ? 'AI' : 'REAL'}
-            revealCorrect={aiIsLeft ? (lastCorrect ?? false) : !(lastCorrect ?? true)}
+            revealCorrect={aiIsLeft}
             focused={focusedIdx === 0}
           />
           <div className="vs">
             <div className="vs-line" />
             <div className="vs-mark">vs</div>
-            <div className="vs-hint">← → to switch<br />↑↓ or scroll to zoom<br />drag to pan</div>
+            <div className="vs-hint">← → / A D focus · Enter picks<br />right-click or Z to zoom</div>
             <div className="vs-line" />
           </div>
           <ImageCard
@@ -244,14 +276,36 @@ export default function GameBoard({
             alt="Image B"
             variant="sbs"
             badge="B"
-            onClick={phase === 'playing' ? () => onSideBySidePick(!aiIsLeft) : undefined}
+            onClick={phase === 'playing' ? () => pickSide(1, !aiIsLeft) : undefined}
+            onZoom={() => { setFocusedIdx(1); setZoomed(true); }}
+            touchTapBehavior="zoom"
             revealed={phase === 'revealing'}
             revealLabel={!aiIsLeft ? 'AI' : 'REAL'}
-            revealCorrect={!aiIsLeft ? (lastCorrect ?? false) : !(lastCorrect ?? true)}
+            revealCorrect={!aiIsLeft}
             focused={focusedIdx === 1}
           />
         </div>
-        {kbLightbox}
+        <ControlHints
+          desktop="Click once to focus, click focused image again to pick it as AI. Arrows/WASD focus, Enter picks, Z zooms."
+          touch="Tap an image to zoom and inspect. Use the buttons below to pick which one is AI."
+          actions={phase === 'playing' ? [
+            { id: 'pick-a', label: 'A is AI', hint: focusedIdx === 0 ? 'Enter' : undefined, onClick: () => { haptic('tap'); onSideBySidePick(aiIsLeft); }, tone: focusedIdx === 0 ? 'primary' : 'default' },
+            { id: 'pick-b', label: 'B is AI', hint: focusedIdx === 1 ? 'Enter' : undefined, onClick: () => { haptic('tap'); onSideBySidePick(!aiIsLeft); }, tone: focusedIdx === 1 ? 'primary' : 'default' },
+            { id: 'zoom', label: 'Zoom', hint: 'Z', onClick: () => setZoomed(true), disabled: !zoomSrc },
+          ] : []}
+          className="gb-controls"
+        />
+        {zoomed && zoomSrc && (
+          <ZoomModal
+            src={zoomSrc}
+            alt={`Image ${focusedIdx === 0 ? 'A' : 'B'}`}
+            onClose={() => setZoomed(false)}
+            onPrev={focusedIdx > 0 ? () => setFocusedIdx(0) : undefined}
+            onNext={focusedIdx < 1 ? () => setFocusedIdx(1) : undefined}
+            hasPrev={focusedIdx > 0}
+            hasNext={focusedIdx < imgCount - 1}
+          />
+        )}
         <style>{gbStyles}</style>
       </div>
     );
@@ -278,7 +332,8 @@ export default function GameBoard({
                 alt={`Image ${i + 1}`}
                 variant="grid"
                 badge={`#${String(i + 1).padStart(2, '0')}`}
-                onClick={phase === 'playing' ? () => toggle(img.id, i) : undefined}
+                onClick={phase === 'playing' ? () => { haptic('tap'); toggle(img.id, i); } : undefined}
+                onZoom={() => { setFocusedIdx(i); setZoomed(true); }}
                 selected={gridSelected.has(img.id)}
                 revealed={phase === 'revealing'}
                 revealLabel={img.isAi ? 'AI' : 'REAL'}
@@ -292,7 +347,7 @@ export default function GameBoard({
           <div className="hunt-footer">
             <div className="hunt-count">
               Selected <strong>{gridSelected.size}</strong> of {gridImages.length}
-              <span>← → to navigate · ↑↓ or scroll to zoom · drag to pan</span>
+              <span>Arrows/WASD navigate · Z zoom · click to mark AI</span>
             </div>
             <button
               className="btn-primary-sm"
@@ -303,7 +358,27 @@ export default function GameBoard({
             </button>
           </div>
         )}
-        {kbLightbox}
+        <ControlHints
+          desktop="Click to mark as AI. Arrows/WASD navigate, Z zooms focused, Enter submits."
+          touch="Tap any image to zoom and inspect. Use Mark AI button to flag."
+          actions={phase === 'playing' ? [
+            { id: 'toggle', label: gridSelected.has(gridImages[focusedIdx]?.id) ? 'Unmark' : 'Mark AI', onClick: () => gridImages[focusedIdx] && toggle(gridImages[focusedIdx].id, focusedIdx), tone: gridSelected.has(gridImages[focusedIdx]?.id) ? 'danger' : 'primary' },
+            { id: 'zoom', label: 'Zoom', hint: 'Z', onClick: () => setZoomed(true), disabled: !gridImages[focusedIdx] },
+            { id: 'submit', label: 'Submit', hint: 'Enter', onClick: () => onGridSubmit(Array.from(gridSelected), actualAiIds), disabled: gridSelected.size === 0, tone: 'primary' },
+          ] : []}
+          className="gb-controls"
+        />
+        {zoomed && zoomSrc && (
+          <ZoomModal
+            src={zoomSrc}
+            alt={`Image ${focusedIdx + 1}`}
+            onClose={() => setZoomed(false)}
+            onPrev={focusedIdx > 0 ? () => setFocusedIdx(f => f - 1) : undefined}
+            onNext={focusedIdx < gridImages.length - 1 ? () => setFocusedIdx(f => f + 1) : undefined}
+            hasPrev={focusedIdx > 0}
+            hasNext={focusedIdx < gridImages.length - 1}
+          />
+        )}
         <style>{gbStyles}</style>
       </div>
     );
@@ -314,6 +389,8 @@ export default function GameBoard({
 
 const gbStyles = `
   .gb { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; }
+  .gb-controls { width: min(760px, 100%); }
+  .gb--sbs .gb-controls, .gb--grid .gb-controls { max-width: 1200px; }
   .gb--loading { min-height: 300px; justify-content: center; }
   .gb__loader {
     font-family: var(--mono); font-size: 12px; letter-spacing: 0.2em;
@@ -328,21 +405,24 @@ const gbStyles = `
   .single-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(760px, 100%); }
   .verdict-btn {
     background: var(--panel); border: 1px solid var(--line-strong);
-    border-radius: var(--radius-xl); padding: 20px 22px; text-align: left;
-    display: grid; grid-template-columns: 46px 1fr auto; gap: 16px; align-items: center;
+    border-radius: var(--radius-xl); padding: 18px 22px; text-align: left;
+    display: grid; grid-template-columns: 54px 1fr; gap: 16px; align-items: center;
     color: var(--ink); transition: all 160ms ease; cursor: pointer;
   }
   .verdict-btn:hover { border-color: var(--accent); background: color-mix(in oklch, var(--accent-soft) 40%, var(--panel)); }
-  .verdict-key {
-    width: 46px; height: 46px; border-radius: 12px;
-    background: var(--panel-2); border: 1px solid var(--line);
+  .verdict-dir {
+    width: 54px; height: 54px; border-radius: 14px;
+    border: 1px solid var(--line);
     display: flex; align-items: center; justify-content: center;
-    font-family: var(--mono); font-size: 13px; font-weight: 600;
+    font-size: 22px; transition: transform 160ms cubic-bezier(.2,1.4,.4,1), border-color 160ms ease;
   }
+  .verdict-dir--real { background: var(--panel-2); color: var(--ink-2); }
+  .verdict-dir--ai   { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in oklch, var(--accent) 35%, var(--line)); }
+  .verdict-btn:hover .verdict-dir { transform: scale(1.12); border-color: var(--accent); }
+  .verdict-btn--real:hover .verdict-dir { transform: scale(1.12) translateX(-3px); }
+  .verdict-btn--ai:hover   .verdict-dir { transform: scale(1.12) translateX(3px); }
   .verdict-label { font-size: 17px; font-weight: 600; margin: 0 0 3px; letter-spacing: -0.005em; }
   .verdict-sub { font-size: 12.5px; color: var(--ink-3); margin: 0; }
-  .verdict-arrow { color: var(--ink-3); font-size: 18px; transition: color 160ms ease; }
-  .verdict-btn:hover .verdict-arrow { color: var(--accent); }
 
   /* Side by side */
   .gb--sbs { width: 100%; }
@@ -404,34 +484,5 @@ const gbStyles = `
   @media (max-width: 600px) {
     .single-actions { grid-template-columns: 1fr; }
     .hunt-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  }
-`;
-
-const kbLightboxStyles = `
-  .kb-lightbox {
-    position: fixed; inset: 0; z-index: 1000;
-    background: rgba(0,0,0,0.92);
-    display: flex; align-items: center; justify-content: center;
-    animation: lb-fade 0.15s ease-out; overflow: hidden;
-  }
-  @keyframes lb-fade { from { opacity: 0; } to { opacity: 1; } }
-  .kb-lightbox__img {
-    max-width: 95vw; max-height: 92vh; object-fit: contain;
-    border-radius: var(--radius-xl);
-    box-shadow: 0 0 60px rgba(0,0,0,0.8);
-    user-select: none;
-  }
-  .kb-lightbox__close {
-    position: absolute; top: 20px; right: 20px;
-    font-size: 18px; color: #fff; background: rgba(255,255,255,0.1);
-    border-radius: 10px; padding: 8px 12px; line-height: 1;
-    transition: background 160ms ease; z-index: 1;
-  }
-  .kb-lightbox__close:hover { background: rgba(255,255,255,0.2); }
-  .kb-lightbox__zoom-badge {
-    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,0.6); color: rgba(255,255,255,0.85);
-    font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em;
-    padding: 4px 10px; border-radius: 6px; pointer-events: none; z-index: 1;
   }
 `;

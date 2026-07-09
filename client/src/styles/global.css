@@ -46,6 +46,15 @@ img {
   max-width: 100%;
 }
 
+/* Page entrance transition */
+.lobby-app, .game-page, .ms-page, .puzzle-page {
+  animation: page-enter 220ms cubic-bezier(.2,1,.4,1) both;
+}
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

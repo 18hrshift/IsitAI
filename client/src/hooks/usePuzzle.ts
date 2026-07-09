@@ -1,21 +1,9 @@
 import { useState, useCallback, useRef } from 'react';
 import type { PuzzleResponse, ScoreState } from '@shared/types';
 import { startSession, fetchPuzzle, submitPuzzleResult } from '../lib/api';
-import { PUZZLE_ROUNDS, PUZZLE_GRID_SIZE } from '../lib/constants';
+import { BOARD_SIZES } from '../lib/constants';
 
-export type PuzzlePhase = 'loading' | 'playing' | 'revealing' | 'done';
-
-export interface PuzzleState {
-  phase: PuzzlePhase;
-  puzzle: PuzzleResponse | null;
-  flagged: Set<string>;
-  revealed: boolean;
-  roundNumber: number;
-  lastBreakdown: string;
-  lastDelta: number;
-  score: ScoreState;
-  isGameOver: boolean;
-}
+export type PuzzlePhase = 'loading' | 'playing' | 'revealing';
 
 function freshScore(): ScoreState {
   return { totalScore: 0, streak: 0, correctCount: 0, totalRounds: 0, accuracy: 0 };
@@ -24,6 +12,7 @@ function freshScore(): ScoreState {
 export function usePuzzle() {
   const sessionIdRef = useRef<string | null>(null);
   const difficultyRef = useRef<string | undefined>(undefined);
+  const sizeRef = useRef<string>('medium');
 
   const [phase, setPhase] = useState<PuzzlePhase>('loading');
   const [puzzle, setPuzzle] = useState<PuzzleResponse | null>(null);
@@ -33,15 +22,14 @@ export function usePuzzle() {
   const [lastBreakdown, setLastBreakdown] = useState('');
   const [lastDelta, setLastDelta] = useState(0);
   const [score, setScore] = useState<ScoreState>(freshScore());
-  const [isGameOver, setIsGameOver] = useState(false);
 
-  const loadRound = useCallback(async (sessionId: string, diff?: string) => {
+  const loadRound = useCallback(async (sessionId: string, diff?: string, size?: string) => {
     setPhase('loading');
     setFlagged(new Set());
     setRevealed(false);
     try {
-      const size = PUZZLE_GRID_SIZE[diff ?? 'random'] ?? 6;
-      const data = await fetchPuzzle(size, size, diff);
+      const n = BOARD_SIZES[size ?? 'medium'] ?? 5;
+      const data = await fetchPuzzle(n, n, diff);
       setPuzzle(data);
       setPhase('playing');
     } catch (err) {
@@ -49,16 +37,16 @@ export function usePuzzle() {
     }
   }, []);
 
-  const startGame = useCallback(async (difficulty?: string) => {
+  const startGame = useCallback(async (difficulty?: string, size?: string) => {
     difficultyRef.current = difficulty;
+    sizeRef.current = size ?? 'medium';
     setScore(freshScore());
     setRoundNumber(0);
-    setIsGameOver(false);
     try {
       const { sessionId } = await startSession('grid-puzzle');
       sessionIdRef.current = sessionId;
       setRoundNumber(1);
-      await loadRound(sessionId, difficulty);
+      await loadRound(sessionId, difficulty, size);
     } catch (err) {
       console.error('[usePuzzle] Failed to start session:', err);
     }
@@ -93,14 +81,9 @@ export function usePuzzle() {
   }, [puzzle, phase, flagged]);
 
   const loadNextRound = useCallback(async () => {
-    if (roundNumber >= PUZZLE_ROUNDS) {
-      setIsGameOver(true);
-      setPhase('done');
-      return;
-    }
     setRoundNumber(n => n + 1);
-    await loadRound(sessionIdRef.current!, difficultyRef.current);
-  }, [roundNumber, loadRound]);
+    await loadRound(sessionIdRef.current!, difficultyRef.current, sizeRef.current);
+  }, [loadRound]);
 
   return {
     phase,
@@ -111,7 +94,6 @@ export function usePuzzle() {
     lastBreakdown,
     lastDelta,
     score,
-    isGameOver,
     startGame,
     toggleFlag,
     submitPuzzle,

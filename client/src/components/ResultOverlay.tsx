@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { haptic } from '../lib/haptic';
 
 interface ResultOverlayProps {
   correct: boolean;
@@ -6,75 +7,114 @@ interface ResultOverlayProps {
   onContinue: () => void;
 }
 
-const FLASH_MS = 1500;
+const STUDY_MS = 4000;
 
 export default function ResultOverlay({ correct, breakdown, onContinue }: ResultOverlayProps) {
   useEffect(() => {
-    const t = setTimeout(onContinue, FLASH_MS);
+    haptic(correct ? 'success' : 'error');
+    const t = setTimeout(onContinue, STUDY_MS);
     return () => clearTimeout(t);
+  }, [onContinue, correct]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onContinue();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onContinue]);
 
   return (
     <div
-      className={`flash flash--${correct ? 'correct' : 'wrong'}`}
-      onClick={onContinue}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onContinue(); }}
+      className={`study study--${correct ? 'correct' : 'wrong'}`}
+      role="status"
+      aria-live="polite"
     >
-      <div className="flash__bg" />
-      <div className="flash__core">
-        <h2 className="flash__verdict">{correct ? 'Correct' : 'Wrong'}</h2>
-        <p className="flash__note">{breakdown}</p>
-        <div className="flash__pill">
-          <span className="flash__pill-label">Click to skip</span>
+      <div className="study__panel">
+        <div className="study__copy">
+          <h2 className="study__verdict">{correct ? 'Correct' : 'Wrong'}</h2>
+          <p className="study__note">{breakdown}</p>
         </div>
+        <button className="study__button" type="button" onClick={onContinue}>
+          Continue
+        </button>
       </div>
-      <style>{flashStyles}</style>
+      <style>{studyStyles}</style>
     </div>
   );
 }
 
-const flashStyles = `
-  .flash {
-    position: fixed; inset: 0; z-index: 100;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer;
+const studyStyles = `
+  .study {
+    position: fixed; inset: auto 0 0; z-index: 100;
+    display: flex; justify-content: center;
+    padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    pointer-events: none;
   }
-  .flash__bg {
-    position: absolute; inset: 0; opacity: 0.97;
-    transition: background 240ms ease;
+  .study__panel {
+    width: min(720px, 100%);
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    padding: 14px 16px 14px 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: color-mix(in oklch, var(--panel) 92%, var(--bg));
+    box-shadow: 0 18px 60px oklch(0 0 0 / 0.32);
+    pointer-events: auto;
+    animation: study-enter 220ms ease-out both;
   }
-  .flash--correct .flash__bg { background: color-mix(in oklch, var(--correct) 16%, var(--bg)); }
-  .flash--wrong   .flash__bg { background: color-mix(in oklch, var(--wrong)   16%, var(--bg)); }
-  .flash__core {
-    position: relative; text-align: center;
-    animation: flash-enter 280ms cubic-bezier(.2,1.3,.4,1) both;
+  .study--correct .study__panel {
+    border-color: color-mix(in oklch, var(--correct) 46%, var(--line));
   }
-  @keyframes flash-enter {
-    from { transform: translateY(10px) scale(.95); opacity: 0; }
-    to   { transform: translateY(0)    scale(1);   opacity: 1; }
+  .study--wrong .study__panel {
+    border-color: color-mix(in oklch, var(--wrong) 46%, var(--line));
   }
-  .flash__verdict {
+  @keyframes study-enter {
+    from { transform: translateY(12px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+  .study__copy { min-width: 0; }
+  .study__verdict {
     font-family: var(--display); font-style: italic;
-    font-size: clamp(96px, 18vw, 220px); font-weight: 300;
-    line-height: 0.88; letter-spacing: -0.04em; margin: 0;
-    font-variation-settings: "opsz" 144, "SOFT" 100;
+    font-size: 30px; font-weight: 360;
+    line-height: 1; margin: 0 0 6px;
+    font-variation-settings: "opsz" 96, "SOFT" 100;
   }
-  .flash--correct .flash__verdict { color: var(--correct); }
-  .flash--wrong   .flash__verdict { color: var(--wrong); }
-  .flash__note {
+  .study--correct .study__verdict { color: var(--correct); }
+  .study--wrong   .study__verdict { color: var(--wrong); }
+  .study__note {
     font-family: var(--mono); font-size: 12px;
-    letter-spacing: 0.18em; text-transform: uppercase;
-    color: var(--ink-2); margin: 18px 0 0;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-2); margin: 0;
+    overflow-wrap: anywhere;
   }
-  .flash__pill {
-    display: inline-flex; margin-top: 28px;
-    padding: 10px 22px; border-radius: var(--radius-xl);
-    border: 1px solid var(--line); background: var(--panel);
+  .study__button {
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line-strong);
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    transition: transform 120ms ease, opacity 120ms ease;
   }
-  .flash__pill-label {
-    font-family: var(--mono); font-size: 10px;
-    letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3);
+  .study__button:hover { opacity: 0.86; }
+  .study__button:active { transform: translateY(1px); }
+
+  @media (max-width: 560px) {
+    .study__panel {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .study__button { width: 100%; }
   }
 `;

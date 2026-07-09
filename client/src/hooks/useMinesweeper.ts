@@ -1,9 +1,9 @@
 import { useState, useCallback, useRef } from 'react';
 import type { MinesweeperResponse, MinesweeperImage, ScoreState } from '@shared/types';
 import { startSession, fetchMinesweeper, submitMinesweeperResult } from '../lib/api';
-import { MINESWEEPER_ROUNDS, PUZZLE_GRID_SIZE } from '../lib/constants';
+import { BOARD_SIZES } from '../lib/constants';
 
-export type MSPhase = 'loading' | 'playing' | 'revealing' | 'done';
+export type MSPhase = 'loading' | 'playing' | 'revealing';
 export type CellStatus = 'unopened' | 'opened' | 'flagged' | 'exploded';
 
 function freshScore(): ScoreState {
@@ -13,6 +13,7 @@ function freshScore(): ScoreState {
 export function useMinesweeper() {
   const sessionIdRef = useRef<string | null>(null);
   const difficultyRef = useRef<string | undefined>(undefined);
+  const sizeRef = useRef<string>('medium');
 
   const [phase, setPhase] = useState<MSPhase>('loading');
   const [board, setBoard] = useState<MinesweeperResponse | null>(null);
@@ -21,13 +22,12 @@ export function useMinesweeper() {
   const [lastBreakdown, setLastBreakdown] = useState('');
   const [lastWon, setLastWon] = useState(false);
   const [score, setScore] = useState<ScoreState>(freshScore());
-  const [isGameOver, setIsGameOver] = useState(false);
 
-  const loadRound = useCallback(async (sessionId: string, diff?: string) => {
+  const loadRound = useCallback(async (sessionId: string, diff?: string, size?: string) => {
     setPhase('loading');
-    const size = PUZZLE_GRID_SIZE[diff ?? 'random'] ?? 6;
+    const n = BOARD_SIZES[size ?? 'medium'] ?? 5;
     try {
-      const data = await fetchMinesweeper(size, size, diff);
+      const data = await fetchMinesweeper(n, n, diff);
       const statusMap = new Map<string, CellStatus>();
       data.images.forEach(img => statusMap.set(img.id, 'unopened'));
       setCellStatus(statusMap);
@@ -38,22 +38,21 @@ export function useMinesweeper() {
     }
   }, []);
 
-  const startGame = useCallback(async (difficulty?: string) => {
+  const startGame = useCallback(async (difficulty?: string, size?: string) => {
     difficultyRef.current = difficulty;
+    sizeRef.current = size ?? 'medium';
     setScore(freshScore());
     setRoundNumber(0);
-    setIsGameOver(false);
     try {
       const { sessionId } = await startSession('minesweeper');
       sessionIdRef.current = sessionId;
       setRoundNumber(1);
-      await loadRound(sessionId, difficulty);
+      await loadRound(sessionId, difficulty, size);
     } catch (err) {
       console.error('[useMinesweeper] Failed to start session:', err);
     }
   }, [loadRound]);
 
-  // Flood-fill cascade reveal
   const cascadeReveal = useCallback((startImg: MinesweeperImage, images: MinesweeperImage[], prevStatus: Map<string, CellStatus>) => {
     const next = new Map(prevStatus);
     const queue = [startImg];
@@ -87,7 +86,6 @@ export function useMinesweeper() {
     if (cellStatus.get(img.id) === 'flagged') return;
 
     if (img.isAi) {
-      // Hit a mine — reveal all mines
       setCellStatus(prev => {
         const next = new Map(prev);
         next.set(img.id, 'exploded');
@@ -109,7 +107,6 @@ export function useMinesweeper() {
     const newStatus = cascadeReveal(img, board.images, cellStatus);
     setCellStatus(newStatus);
 
-    // Check win: all safe cells opened
     const totalSafe = board.images.filter(i => !i.isAi).length;
     const openedCount = [...newStatus.values()].filter(s => s === 'opened').length;
     if (openedCount >= totalSafe) {
@@ -135,18 +132,13 @@ export function useMinesweeper() {
   }, [phase]);
 
   const loadNextRound = useCallback(async () => {
-    if (roundNumber >= MINESWEEPER_ROUNDS) {
-      setIsGameOver(true);
-      setPhase('done');
-      return;
-    }
     setRoundNumber(n => n + 1);
-    await loadRound(sessionIdRef.current!, difficultyRef.current);
-  }, [roundNumber, loadRound]);
+    await loadRound(sessionIdRef.current!, difficultyRef.current, sizeRef.current);
+  }, [loadRound]);
 
   return {
     phase, board, cellStatus, roundNumber,
-    lastBreakdown, lastWon, score, isGameOver,
+    lastBreakdown, lastWon, score,
     startGame, revealCell, toggleFlag, loadNextRound,
   };
 }

@@ -12,13 +12,16 @@ const FAKE_BOARD = [
   { rank: 6, name: 'sourgrape',    score: 12990, acc: 86 },
 ];
 
-const MODES: Array<{ id: GameMode; num: string; name: string; desc: string; meta: string }> = [
+type ModeId = GameMode | 'endless';
+
+const MODES: Array<{ id: ModeId; num: string; name: string; desc: string; meta: string }> = [
   { id: 'single-guess',       num: '01', name: 'Single Guess', desc: 'One photo. Real or AI? Trust your gut.',                          meta: '10 rounds' },
   { id: 'side-by-side',       num: '02', name: 'Same Scene',   desc: 'Two versions of the same photo — one real, one AI. Pick it.',     meta: '10 rounds' },
-  { id: 'side-by-side-mixed', num: '03', name: 'Mixed Pair',   desc: 'Two unrelated photos — one is real, one is AI. Which is which?',  meta: '10 rounds' },
+  { id: 'side-by-side-mixed', num: '03', name: 'Mixed Pair',   desc: 'Two unrelated photos — one is real, one is AI. Which is which?',  meta: '10 rounds'  },
   { id: 'grid-hunt',          num: '04', name: 'Grid Hunt',    desc: 'Spot every AI photo in a grid. Miss nothing.',                    meta: '5 rounds'  },
-  { id: 'grid-puzzle',        num: '05', name: 'AI Puzzle',    desc: 'Flag every AI image using row and column count hints.',           meta: '5 rounds'  },
-  { id: 'minesweeper',        num: '06', name: 'Minesweeper', desc: 'Click real photos to clear the board. Avoid AI mines.',           meta: '5 rounds'  },
+  { id: 'grid-puzzle',        num: '05', name: 'AI Puzzle',    desc: 'Flag every AI image using row and column count hints.',           meta: 'Endless'  },
+  { id: 'minesweeper',        num: '06', name: 'Minesweeper',  desc: 'Click real photos to clear the board. Avoid AI mines.',           meta: 'Endless'  },
+  { id: 'endless',            num: '07', name: 'Endless',      desc: 'One image at a time, forever. No rounds — just score.',          meta: '∞'  },
 ];
 
 const DIFFS: Array<{ id: string; name: string; bars: number; desc: string }> = [
@@ -28,12 +31,19 @@ const DIFFS: Array<{ id: string; name: string; bars: number; desc: string }> = [
   { id: 'hard',   name: 'Hard',   bars: 4, desc: 'Near-perfect fakes' },
 ];
 
-function ModeIcon({ id }: { id: GameMode }) {
-  if (id === 'single-guess') return <Icon name="eye" size={20} />;
+const BOARD_SIZE_OPTIONS: Array<{ id: string; name: string; desc: string; grid: string }> = [
+  { id: 'small',  name: 'Small',  desc: '4×4 grid',  grid: '4×4'  },
+  { id: 'medium', name: 'Medium', desc: '5×5 grid',  grid: '5×5'  },
+  { id: 'large',  name: 'Large',  desc: '6×6 grid',  grid: '6×6'  },
+];
+
+function ModeIcon({ id }: { id: ModeId }) {
+  if (id === 'single-guess' || id === 'endless') return <Icon name="eye" size={20} />;
   if (id === 'side-by-side' || id === 'side-by-side-mixed') return <Icon name="single" size={20} />;
   return <Icon name="grid" size={20} />;
 }
 
+const BOARD_SIZE_MODES: ModeId[] = ['grid-puzzle', 'minesweeper'];
 
 export default function Home() {
   const navigate = useNavigate();
@@ -41,8 +51,9 @@ export default function Home() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try { return (localStorage.getItem('isitai-theme') as 'dark' | 'light') || 'dark'; } catch { return 'dark'; }
   });
-  const [mode, setMode] = useState<GameMode>('side-by-side');
+  const [mode, setMode] = useState<ModeId>('side-by-side');
   const [diff, setDiff] = useState('random');
+  const [boardSize, setBoardSize] = useState('medium');
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -51,12 +62,23 @@ export default function Home() {
 
   const selMode = MODES.find(m => m.id === mode)!;
   const selDiff = DIFFS.find(d => d.id === diff)!;
+  const showBoardSize = BOARD_SIZE_MODES.includes(mode);
 
   const handlePlay = () => {
     if (mode === 'grid-puzzle') {
-      navigate(`/puzzle${diff !== 'random' ? `?diff=${diff}` : ''}`);
+      const params = new URLSearchParams();
+      if (diff !== 'random') params.set('diff', diff);
+      params.set('size', boardSize);
+      navigate(`/puzzle?${params}`);
     } else if (mode === 'minesweeper') {
-      navigate(`/minesweeper${diff !== 'random' ? `?diff=${diff}` : ''}`);
+      const params = new URLSearchParams();
+      if (diff !== 'random') params.set('diff', diff);
+      params.set('size', boardSize);
+      navigate(`/minesweeper?${params}`);
+    } else if (mode === 'endless') {
+      const params = new URLSearchParams({ endless: 'true' });
+      if (diff !== 'random') params.set('diff', diff);
+      navigate(`/game/single-guess?${params}`);
     } else {
       navigate(`/game/${mode}${diff !== 'random' ? `?diff=${diff}` : ''}`);
     }
@@ -67,7 +89,7 @@ export default function Home() {
       <header className="topbar">
         <div className="brand">
           <span className="brand-sep" />
-          <span className="brand-name">IsIt<em>AI</em></span>
+          <a href="/" className="brand-name">SpotSlop</a>
           <span className="brand-meta">v1.0 · beta</span>
         </div>
         <div className="topbar-right">
@@ -82,7 +104,7 @@ export default function Home() {
         <section className="hero">
           <div>
             <div className="eyebrow">Real · or · rendered</div>
-            <h1 className="hero-title">Spot the <em>AI</em>.</h1>
+            <h1 className="hero-title">Spot the <strong>Slop</strong>.</h1>
             <p className="hero-body">
               Every round shows you something cooked up by a model. Your only job: catch it.
               Play solo, compare pairs, or hunt a grid of suspects. Points scale with difficulty; streaks compound.
@@ -147,11 +169,38 @@ export default function Home() {
             </div>
           </div>
 
+          {showBoardSize && (
+            <div>
+              <div className="section-head">
+                <span className="section-label">Board size</span>
+                <span className="section-hint">{BOARD_SIZE_OPTIONS.find(b => b.id === boardSize)?.desc}</span>
+              </div>
+              <div className="bsize">
+                {BOARD_SIZE_OPTIONS.map(b => (
+                  <button
+                    key={b.id}
+                    className={`bsize-btn${boardSize === b.id ? ' active' : ''}`}
+                    onClick={() => setBoardSize(b.id)}
+                  >
+                    <span className="bsize-grid">{b.grid}</span>
+                    <span className="bsize-name">{b.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="play-row">
             <div className="play-summary">
               <strong>{selMode.name}</strong>
               <span className="play-dot">·</span>
               <strong>{selDiff.name}</strong>
+              {showBoardSize && (
+                <>
+                  <span className="play-dot">·</span>
+                  <strong>{BOARD_SIZE_OPTIONS.find(b => b.id === boardSize)?.name}</strong>
+                </>
+              )}
             </div>
             <button className="btn-primary" onClick={handlePlay}>
               Start playing <Icon name="arrow" size={16} />
@@ -177,8 +226,8 @@ const styles = `
     backdrop-filter: blur(14px);
   }
   .brand { display: flex; align-items: baseline; gap: 12px; }
-  .brand-name { font-family: var(--display); font-size: 24px; font-weight: 400; letter-spacing: -0.02em; font-style: italic; }
-  .brand-name em { font-style: normal; color: var(--accent); }
+  .brand-name { font-family: var(--display); font-size: 24px; font-weight: 700; letter-spacing: -0.03em; font-style: normal; color: var(--ink); text-decoration: none; }
+  .brand-name:hover { color: var(--accent); }
   .brand-sep { width: 4px; height: 4px; border-radius: 99px; background: var(--accent); display: inline-block; transform: translateY(-4px); }
   .brand-meta { font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); }
   .topbar-right { display: flex; align-items: center; gap: 10px; }
@@ -220,7 +269,7 @@ const styles = `
     font-size: clamp(64px, 10vw, 132px); line-height: 0.9; letter-spacing: -0.035em;
     margin: 16px 0 0; font-variation-settings: "opsz" 144, "SOFT" 50;
   }
-  .hero-title em { font-style: italic; color: var(--accent); font-variation-settings: "opsz" 144, "SOFT" 100; }
+  .hero-title strong { font-style: normal; font-weight: 900; color: var(--accent); letter-spacing: -0.045em; font-variation-settings: "opsz" 144; }
   .hero-body { max-width: 42ch; font-size: 17px; line-height: 1.55; color: var(--ink-2); margin: 28px 0 0; }
   .hero-side { padding-left: 28px; border-left: 1px solid var(--line); }
 
@@ -255,7 +304,7 @@ const styles = `
   .section-hint { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
 
   /* ── Mode tiles ── */
-  .modes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  .modes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; }
   .mode {
     position: relative; background: var(--panel); border: 1px solid var(--line);
     border-radius: var(--radius-xl); padding: 24px 22px 22px; text-align: left; color: var(--ink);
@@ -294,6 +343,20 @@ const styles = `
   .diff-bar { width: 3px; background: currentColor; opacity: 0.3; border-radius: 1px; }
   .diff-btn.active .diff-bar { opacity: 1; }
 
+  /* ── Board size ── */
+  .bsize { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .bsize-btn {
+    padding: 18px 16px; border-radius: var(--radius-xl); border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink-2);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    transition: all 160ms ease; cursor: pointer;
+  }
+  .bsize-btn:hover { border-color: var(--line-strong); color: var(--ink); transform: translateY(-1px); }
+  .bsize-btn.active { border-color: var(--accent); background: color-mix(in oklch, var(--accent-soft) 55%, var(--panel)); color: var(--ink); }
+  .bsize-grid { font-family: var(--mono); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .bsize-btn.active .bsize-grid { color: var(--accent); }
+  .bsize-name { font-size: 12px; font-weight: 500; letter-spacing: 0.04em; }
+
   /* ── Play row ── */
   .play-row { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; }
   .play-summary { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; color: var(--ink-3); text-transform: uppercase; }
@@ -301,6 +364,9 @@ const styles = `
   .play-dot { margin: 0 10px; opacity: 0.4; }
 
   /* ── Responsive ── */
+  @media (max-width: 1100px) {
+    .modes { grid-template-columns: repeat(4, 1fr); }
+  }
   @media (max-width: 900px) {
     .hero { grid-template-columns: 1fr; gap: 36px; }
     .hero-side { padding-left: 0; border-left: 0; }
@@ -312,5 +378,6 @@ const styles = `
     .play-row { flex-direction: column; gap: 16px; align-items: stretch; }
     .btn-primary { justify-content: center; }
     .topbar { padding: 16px 20px; }
+    .modes { grid-template-columns: repeat(2, 1fr); }
   }
 `;

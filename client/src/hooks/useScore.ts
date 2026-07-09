@@ -3,7 +3,7 @@ import type { ScoreState, ScoreDelta } from '@shared/types';
 
 interface UseScoreReturn {
   score: ScoreState;
-  applyDelta: (delta: ScoreDelta) => void;
+  applyDelta: (delta: ScoreDelta, correct?: boolean) => void;
   reset: () => void;
 }
 
@@ -18,10 +18,10 @@ const INITIAL_SCORE: ScoreState = {
 export function useScore(): UseScoreReturn {
   const [score, setScore] = useState<ScoreState>({ ...INITIAL_SCORE });
 
-  const applyDelta = useCallback((delta: ScoreDelta) => {
+  const applyDelta = useCallback((delta: ScoreDelta, correct = delta.points > 0) => {
     setScore((prev) => {
       const newStreak = Math.max(0, prev.streak + delta.streakChange);
-      const newCorrect = delta.points > 0 ? prev.correctCount + 1 : prev.correctCount;
+      const newCorrect = correct ? prev.correctCount + 1 : prev.correctCount;
       const newRounds = prev.totalRounds + 1;
 
       return {

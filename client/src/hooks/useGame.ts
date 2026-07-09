@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import type { GameMode } from '@shared/types';
 import { useRound } from './useRound';
 import { useScore } from './useScore';
@@ -10,7 +10,8 @@ interface UseGameReturn {
   score: ReturnType<typeof useScore>;
   sessionId: string | null;
   isGameOver: boolean;
-  startGame: (mode: GameMode, difficulty?: string) => Promise<void>;
+  isEndless: boolean;
+  startGame: (mode: GameMode, difficulty?: string, endless?: boolean) => Promise<void>;
   answerSingle: (guessedAi: boolean, actualIsAi: boolean) => Promise<void>;
   answerSideBySide: (pickedCorrectly: boolean) => Promise<void>;
   answerGrid: (selectedIds: string[], actualAiIds: string[]) => Promise<void>;
@@ -26,14 +27,18 @@ export function useGame(): UseGameReturn {
   const [currentMode, setCurrentMode] = useState<GameMode | null>(null);
   const [currentDifficulty, setCurrentDifficulty] = useState<string | null>(null);
   const [isGameOver, setIsGameOver] = useState(false);
+  const [isEndless, setIsEndless] = useState(false);
+  const isEndlessRef = useRef(false);
 
   const startGame = useCallback(
-    async (mode: GameMode, difficulty?: string) => {
+    async (mode: GameMode, difficulty?: string, endless = false) => {
       const session = await startSession(mode);
       setSessionId(session.sessionId);
       setCurrentMode(mode);
       setCurrentDifficulty(difficulty || null);
       setIsGameOver(false);
+      setIsEndless(endless);
+      isEndlessRef.current = endless;
       score.reset();
       await round.loadRound(mode, GRID_SIZE, difficulty);
     },
@@ -41,7 +46,7 @@ export function useGame(): UseGameReturn {
   );
 
   const checkGameOver = useCallback(() => {
-    if (round.roundNumber >= ROUNDS_PER_GAME) {
+    if (!isEndlessRef.current && round.roundNumber >= ROUNDS_PER_GAME) {
       setIsGameOver(true);
     }
   }, [round.roundNumber]);
@@ -51,7 +56,7 @@ export function useGame(): UseGameReturn {
       if (!sessionId) return;
       const correct = guessedAi === actualIsAi;
       const result = await submitResult(sessionId, correct);
-      score.applyDelta(result.delta);
+      score.applyDelta(result.delta, correct);
       round.reveal(correct, result.delta.breakdown);
     },
     [sessionId, score, round],
@@ -61,7 +66,7 @@ export function useGame(): UseGameReturn {
     async (pickedCorrectly: boolean) => {
       if (!sessionId) return;
       const result = await submitResult(sessionId, pickedCorrectly);
-      score.applyDelta(result.delta);
+      score.applyDelta(result.delta, pickedCorrectly);
       round.reveal(pickedCorrectly, result.delta.breakdown);
     },
     [sessionId, score, round],
@@ -71,8 +76,10 @@ export function useGame(): UseGameReturn {
     async (selectedIds: string[], actualAiIds: string[]) => {
       if (!sessionId) return;
       const result = await submitGridResult(sessionId, selectedIds, actualAiIds);
-      const correct = result.delta.points > 0;
-      score.applyDelta(result.delta);
+      const selectedSet = new Set(selectedIds);
+      const actualSet = new Set(actualAiIds);
+      const correct = selectedSet.size === actualSet.size && actualAiIds.every(id => selectedSet.has(id));
+      score.applyDelta(result.delta, correct);
       round.reveal(correct, result.delta.breakdown);
     },
     [sessionId, score, round],
@@ -80,7 +87,7 @@ export function useGame(): UseGameReturn {
 
   const loadNextRound = useCallback(() => {
     checkGameOver();
-    if (round.roundNumber < ROUNDS_PER_GAME && currentMode) {
+    if ((isEndlessRef.current || round.roundNumber < ROUNDS_PER_GAME) && currentMode) {
       round.nextRound();
       round.loadRound(currentMode, GRID_SIZE, currentDifficulty || undefined);
     }
@@ -91,6 +98,7 @@ export function useGame(): UseGameReturn {
     score,
     sessionId,
     isGameOver,
+    isEndless,
     startGame,
     answerSingle,
     answerSideBySide,

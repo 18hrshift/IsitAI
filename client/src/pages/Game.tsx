@@ -29,11 +29,12 @@ function GameInner() {
   const [marks, setMarks] = useState<Array<'correct' | 'wrong'>>([]);
 
   const gameMode = mode as GameMode;
+  const endless = searchParams.get('endless') === 'true';
 
   useEffect(() => {
     if (!mode || !VALID_MODES.includes(gameMode)) { navigate('/'); return; }
     const difficulty = searchParams.get('diff') || undefined;
-    game.startGame(gameMode, difficulty);
+    game.startGame(gameMode, difficulty, endless);
     setMarks([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -62,7 +63,10 @@ function GameInner() {
           <span className="brand-name">IsIt<em>AI</em></span>
         </div>
         <div className="game-topbar-center">
-          <ScorePanel score={game.score.score} roundNumber={roundNum} totalRounds={ROUNDS_PER_GAME} />
+          {endless
+            ? <ScorePanel score={game.score.score} roundNumber={roundNum} />
+            : <ScorePanel score={game.score.score} roundNumber={roundNum} totalRounds={ROUNDS_PER_GAME} />
+          }
         </div>
         <button className="icon-btn" title="Exit game" onClick={() => navigate('/')}>
           <Icon name="close" size={16} />
@@ -74,15 +78,17 @@ function GameInner() {
           <h2 className="game-prompt">
             {MODE_PROMPTS[gameMode] ?? <>Is it <em>AI</em>?</>}
           </h2>
-          <div className="round-meter">
-            {Array.from({ length: ROUNDS_PER_GAME }).map((_, i) => {
-              let cls = 'round-dot';
-              if (marks[i] === 'correct') cls += ' correct';
-              else if (marks[i] === 'wrong') cls += ' wrong';
-              else if (i === roundNum - 1) cls += ' current';
-              return <span key={i} className={cls} />;
-            })}
-          </div>
+          {!endless && (
+            <div className="round-meter">
+              {Array.from({ length: ROUNDS_PER_GAME }).map((_, i) => {
+                let cls = 'round-dot';
+                if (marks[i] === 'correct') cls += ' correct';
+                else if (marks[i] === 'wrong') cls += ' wrong';
+                else if (i === roundNum - 1) cls += ' current';
+                return <span key={i} className={cls} />;
+              })}
+            </div>
+          )}
         </div>
 
         <GameBoard
@@ -121,7 +127,6 @@ export default function Game() {
 const gameStyles = `
   .game-page { display: flex; flex-direction: column; min-height: 100vh; }
 
-  /* ── Topbar ── */
   .game-topbar {
     display: flex; align-items: center; justify-content: space-between;
     padding: 16px 32px; border-bottom: 1px solid var(--line);
@@ -142,7 +147,6 @@ const gameStyles = `
   }
   .icon-btn:hover { color: var(--ink); border-color: var(--line-strong); }
 
-  /* ── Stage ── */
   .game-stage {
     flex: 1; display: flex; flex-direction: column; align-items: center;
     padding: 28px 40px 40px; max-width: 1440px; width: 100%; margin: 0 auto; gap: 20px;
@@ -159,7 +163,6 @@ const gameStyles = `
   }
   .game-prompt em { font-style: italic; color: var(--accent); }
 
-  /* ── Round meter ── */
   .round-meter { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
   .round-dot { width: 22px; height: 4px; border-radius: 2px; background: var(--line); transition: background 200ms ease; }
   .round-dot.correct { background: var(--correct); }
@@ -168,8 +171,10 @@ const gameStyles = `
 
   @media (max-width: 720px) {
     .game-stage { padding: 20px 16px; }
-    .game-topbar { padding: 14px 20px; }
-    .game-topbar-center { display: none; }
+    .game-topbar { padding: 14px 16px; gap: 10px; }
+    .game-topbar-center { flex: 0 1 auto; min-width: 0; }
+    .brand { gap: 8px; }
+    .brand-name { font-size: 18px; }
     .game-head { flex-direction: column; align-items: flex-start; gap: 12px; }
     .round-meter { flex-wrap: wrap; }
   }
