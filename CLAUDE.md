@@ -42,9 +42,10 @@ sports, travel, street, weather, underwater, aerial, night, fashion, macro
 - Image browser with download buttons on detail overlay
 
 ## ComfyUI
-- Start: `comfyui` (script at ~/.local/bin/comfyui)
-- GPU: RX 7800 XT, ROCm 6.2, gfx1100
-- DO NOT run Steam games while ComfyUI is generating — causes GPU queue evictions
+- Install: `D:\ComfyUI` (Windows, `venv-windows`, see its WINDOWS_SETUP.md)
+- Start: `D:\ComfyUI\start_comfyui.bat` → http://127.0.0.1:8188
+- GPU: RTX 5070 Ti 16 GB, CUDA — Flux img2img ≈ 25 s per 1024² image
+- Avoid running games while ComfyUI is generating — they compete for VRAM
 
 ## Common tasks
 Reset dataset: `rm -rf server/data/dataset/easy server/data/dataset/medium server/data/dataset/hard && echo "[]" > server/data/dataset/manifest.json`

@@ -1,0 +1,266 @@
+[
+  {
+    "id": "comfy-1776463656832-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776463656832-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776463656832-0_ai.webp",
+    "category": "architecture",
+    "difficulty": "hard",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 6724229,
+      "photographer": "Clickofmeza",
+      "photographerUrl": "https://pixabay.com/users/Clickofmeza-18910861/",
+      "pageURL": "https://pixabay.com/photos/soumaya-museum-mexico-architecture-6724229/",
+      "tags": "soumaya museum, nature, mexico, architecture, sunset"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.45,
+      "prompt": "futuristic glass architecture, geometric patterns, reflecting sunlight"
+    },
+    "generatedAt": "2026-04-17T22:07:36.915Z"
+  },
+  {
+    "id": "comfy-1776464882445-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776464882445-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776464882445-0_ai.webp",
+    "category": "landscape",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 5819651,
+      "photographer": "shogun",
+      "photographerUrl": "https://pixabay.com/users/shogun-1310047/",
+      "pageURL": "https://pixabay.com/photos/mountains-fog-sky-clouds-5819651/",
+      "tags": "mountains, fog, sky, clouds, sea of clouds, hills, mountain range, grass, grassy, horizon, mountain landscape, landscape, nature, foggy, morning fog, haze, mist, fog, fog, fog, fog, fog, foggy, foggy, foggy, mist"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.45,
+      "prompt": "mountain landscape at golden hour, dramatic clouds"
+    },
+    "generatedAt": "2026-04-17T22:28:02.496Z"
+  },
+  {
+    "id": "comfy-1776465656049-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776465656049-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776465656049-0_ai.webp",
+    "category": "animals",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 898756,
+      "photographer": "gerritbril",
+      "photographerUrl": "https://pixabay.com/users/gerritbril-1319644/",
+      "pageURL": "https://pixabay.com/photos/chimpanzee-monkey-chimp-primate-898756/",
+      "tags": "chimpanzee, monkey, chimp, primate, mammal, animal, wild animal, wilderness, wildlife, animal world, wildlife photography, uganda, ape, sitting, forest, rainforest, fauna, nature, chimpanzee, chimpanzee, chimpanzee, chimpanzee, chimpanzee, monkey, uganda, uganda, rainforest, rainforest"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.45,
+      "prompt": "wild elephant in natural grassy habitat, golden hour lighting"
+    },
+    "generatedAt": "2026-04-17T22:40:56.111Z"
+  },
+  {
+    "id": "comfy-1776488530851-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776488530851-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776488530851-0_ai.webp",
+    "category": "portrait",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 931908,
+      "photographer": "tookapic",
+      "photographerUrl": "https://pixabay.com/users/tookapic-1386459/",
+      "pageURL": "https://pixabay.com/photos/selfie-portrait-phone-mobile-931908/",
+      "tags": "selfie, portrait, phone, mobile, device, smartphone, camera, me, picture, photograph, photographing, self-portrait, selfie, selfie, selfie, selfie, selfie"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.45,
+      "prompt": "portrait of a young adult, natural studio lighting, sharp focus on eyes"
+    },
+    "generatedAt": "2026-04-18T05:02:10.947Z"
+  },
+  {
+    "id": "comfy-1776496394918-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776496394918-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776496394918-0_ai.webp",
+    "category": "food",
+    "difficulty": "hard",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 2696759,
+      "photographer": "BuffetColosseum",
+      "photographerUrl": "https://pixabay.com/users/BuffetColosseum-6257405/",
+      "pageURL": "https://pixabay.com/photos/glass-dessert-blueberries-2696759/",
+      "tags": "glass, dessert, blueberries, whipped cream, sweet, delicious, food, eat, food photography, dessert, blueberries, whipped cream, food, food, food, food, food, food photography"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.45,
+      "prompt": "gourmet pasta dish on a rustic wood table, studio lighting"
+    },
+    "generatedAt": "2026-04-18T07:13:14.968Z"
+  },
+  {
+    "id": "comfy-1776508489854-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776508489854-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776508489854-0_ai.webp",
+    "category": "street",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 9639807,
+      "photographer": "wal_172619",
+      "photographerUrl": "https://pixabay.com/users/wal_172619-12138562/",
+      "pageURL": "https://pixabay.com/photos/street-scene-urban-cityscape-berlin-9639807/",
+      "tags": "street scene, urban, cityscape, berlin, people, black-and-white, monochrome, street photography, mirrors"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.45,
+      "prompt": "candid photo of people crossing a busy intersection in the rain"
+    },
+    "generatedAt": "2026-04-18T10:34:49.912Z"
+  },
+  {
+    "id": "comfy-1776562287667-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776562287667-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776562287667-0_ai.webp",
+    "category": "nature",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 7885675,
+      "photographer": "Puckel",
+      "photographerUrl": "https://pixabay.com/users/Puckel-3035473/",
+      "pageURL": "https://pixabay.com/photos/ants-insects-nature-forest-7885675/",
+      "tags": "ants, insects, nature, forest, mushrooms, scenic, ants, ants, ants, ants, ants, nature, mushrooms"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.6,
+      "prompt": "forest floor, morning dew on leaves, macro photography, soft bokeh"
+    },
+    "generatedAt": "2026-04-19T01:31:27.714Z"
+  },
+  {
+    "id": "comfy-1776562571616-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776562571616-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776562571616-0_ai.webp",
+    "category": "food",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 2298734,
+      "photographer": "chengzhu",
+      "photographerUrl": "https://pixabay.com/users/chengzhu-1842259/",
+      "pageURL": "https://pixabay.com/photos/crayfish-oil-stew-food-gourmet-2298734/",
+      "tags": "crayfish, oil stew, food, gourmet, hunan, coriander, seafood, red, crayfish, crayfish, crayfish, crayfish, crayfish, seafood"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.6,
+      "prompt": "gourmet pasta dish on a rustic wood table, studio lighting"
+    },
+    "generatedAt": "2026-04-19T01:36:11.692Z"
+  },
+  {
+    "id": "comfy-1776563706459-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776563706459-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776563706459-0_ai.webp",
+    "category": "animals",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 3649048,
+      "photographer": "165106",
+      "photographerUrl": "https://pixabay.com/users/165106-165106/",
+      "pageURL": "https://pixabay.com/photos/owl-burrowing-owl-bird-animal-3649048/",
+      "tags": "owl, burrowing owl, bird, nature, animal, wildlife, avian"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.6,
+      "prompt": "wild elephant in natural grassy habitat, golden hour lighting"
+    },
+    "generatedAt": "2026-04-19T01:55:06.514Z"
+  },
+  {
+    "id": "comfy-1776565330619-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776565330619-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776565330619-0_ai.webp",
+    "category": "architecture",
+    "difficulty": "medium",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 5668674,
+      "photographer": "rotekirsche20",
+      "photographerUrl": "https://pixabay.com/users/rotekirsche20-18445331/",
+      "pageURL": "https://pixabay.com/photos/windows-orange-facade-building-5668674/",
+      "tags": "windows, orange, facade, building, balconies, window panes, architecture, structure, exterior, windows, windows, orange, orange, orange, orange, orange, facade, building, building, architecture"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.6,
+      "prompt": "futuristic glass architecture, geometric patterns, reflecting sunlight"
+    },
+    "generatedAt": "2026-04-19T02:22:10.681Z"
+  },
+  {
+    "id": "comfy-1776601915260-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776601915260-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776601915260-0_ai.webp",
+    "category": "landscape",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 190056,
+      "photographer": "danfador",
+      "photographerUrl": "https://pixabay.com/users/danfador-55851/",
+      "pageURL": "https://pixabay.com/photos/dog-mountain-mombarone-clouds-190056/",
+      "tags": "dog, beautiful nature, mountain, animal, nature background, mombarone, clouds, hd wallpaper, landscape, nature, andrate, explore, adventure, hiking, cool wallpaper, brown dog, pet, brown landscape, nature wallpaper, brown mountain, brown clouds, brown wallpaper"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.6,
+      "prompt": "mountain landscape at golden hour, dramatic clouds"
+    },
+    "generatedAt": "2026-04-19T12:31:55.333Z"
+  },
+  {
+    "id": "comfy-1776745888786-0",
+    "realImageUrl": "/api/images/local/demo/comfy-1776745888786-0_real.webp",
+    "aiImageUrl": "/api/images/local/demo/comfy-1776745888786-0_ai.webp",
+    "category": "fashion",
+    "difficulty": "easy",
+    "isAiActuallyGenerated": true,
+    "pixabayMeta": {
+      "pixabayId": 6994856,
+      "photographer": "tuannviet",
+      "photographerUrl": "https://pixabay.com/users/tuannviet-25415264/",
+      "pageURL": "https://pixabay.com/photos/woman-girl-model-dress-glasses-6994856/",
+      "tags": "woman, girl, model, dress, glasses, style, fashion"
+    },
+    "aiMeta": {
+      "provider": "comfyui",
+      "model": "flux1-dev-fp8-e4m3fn.safetensors",
+      "denoise": 0.6,
+      "prompt": "fashion model walking a runway, dramatic lighting, crowd blurred"
+    },
+    "generatedAt": "2026-04-21T04:31:28.848Z"
+  }
+]

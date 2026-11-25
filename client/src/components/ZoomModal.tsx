@@ -1,4 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import type { Clue } from '@shared/types';
+import { ActionButtons, type ControlAction } from './ControlHints';
+import CompareSlider from './CompareSlider';
 
 interface ZoomModalProps {
   src: string;
@@ -8,9 +12,26 @@ interface ZoomModalProps {
   onNext?: () => void;
   hasPrev?: boolean;
   hasNext?: boolean;
+  actions?: ControlAction[];
+  caption?: string;
+  notice?: string | null;
+  /** After a reveal: show a before/after slider of the real photo and its AI version instead. */
+  compare?: { realSrc: string; aiSrc: string; clues?: Clue[]; tellUrl?: string };
 }
 
-export default function ZoomModal({ src, alt, onClose, onPrev, onNext, hasPrev, hasNext }: ZoomModalProps) {
+export default function ZoomModal({
+  src,
+  alt,
+  onClose,
+  onPrev,
+  onNext,
+  hasPrev,
+  hasNext,
+  actions = [],
+  caption,
+  notice,
+  compare,
+}: ZoomModalProps) {
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const scaleRef = useRef(1);
@@ -18,10 +39,12 @@ export default function ZoomModal({ src, alt, onClose, onPrev, onNext, hasPrev, 
   const activePointers = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStart = useRef<{ dist: number; scale: number } | null>(null);
 
-  useEffect(() => { scaleRef.current = scale; }, [scale]);
+  useEffect(() => {
+    scaleRef.current = scale;
+  }, [scale]);
 
   const zoomIn = useCallback(() => {
-    setScale(s => Math.min(8, parseFloat((s + 0.5).toFixed(1))));
+    setScale((s) => Math.min(8, parseFloat((s + 0.5).toFixed(1))));
   }, []);
 
   const zoomOut = useCallback(() => {
@@ -36,30 +59,61 @@ export default function ZoomModal({ src, alt, onClose, onPrev, onNext, hasPrev, 
     setOffset({ x: 0, y: 0 });
   }, [src]);
 
-  // Keyboard handler — runs in capture phase so it beats game-board listeners
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      const handled = ['Escape', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'z', 'Z'];
-      if (!handled.includes(e.key)) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      if (e.key === 'Escape' || e.key === 'ArrowDown') {
-        if (scaleRef.current > 1) zoomOut();
-        else onClose();
-      } else if (e.key === 'z') {
-        zoomIn();
-      } else if (e.key === 'Z') {
-        zoomOut();
-      } else if (e.key === 'ArrowLeft' && scaleRef.current <= 1) {
-        onPrev?.();
-      } else if (e.key === 'ArrowRight' && scaleRef.current <= 1) {
-        onNext?.();
-      }
+    setFailed(false);
+  }, [src, retry]);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const root = document.getElementById('root');
+    const wasInert = root?.inert ?? false;
+    const overflow = document.body.style.overflow;
+    if (root) root.inert = true;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    return () => {
+      if (root) root.inert = wasInert;
+      document.body.style.overflow = overflow;
+      if (previous?.isConnected) previous.focus();
     };
-    window.addEventListener('keydown', handler, { capture: true });
-    return () => window.removeEventListener('keydown', handler, { capture: true });
-  }, [onClose, onPrev, onNext, zoomIn, zoomOut]);
+  }, []);
+  useEffect(() => {
+    // Clearing a Minesweeper cell removes its action buttons; keep focus in the dialog.
+    if (dialogRef.current && !dialogRef.current.contains(document.activeElement))
+      closeRef.current?.focus();
+  }, [actions.length]);
+  const handleKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose();
+    }
+    if (e.key === 'ArrowLeft' && scale <= 1) {
+      e.preventDefault();
+      onPrev?.();
+    }
+    if (e.key === 'ArrowRight' && scale <= 1) {
+      e.preventDefault();
+      onNext?.();
+    }
+    if (e.key === 'Tab') {
+      const controls = [
+        ...(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input') ?? []),
+      ];
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    }
+  };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLImageElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -72,17 +126,27 @@ export default function ZoomModal({ src, alt, onClose, onPrev, onNext, hasPrev, 
       dragRef.current.active = false;
     } else if (activePointers.current.size === 1) {
       pinchStart.current = null;
-      dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY, startX: e.clientX, startY: e.clientY };
+      dragRef.current = {
+        active: true,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        startX: e.clientX,
+        startY: e.clientY,
+      };
     }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLImageElement>) => {
+    if (!activePointers.current.has(e.pointerId)) return;
     activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pinchStart.current && activePointers.current.size >= 2) {
       const pts = [...activePointers.current.values()];
       const newDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      const newScale = Math.max(1, Math.min(8, pinchStart.current.scale * (newDist / pinchStart.current.dist)));
+      const newScale = Math.max(
+        1,
+        Math.min(8, pinchStart.current.scale * (newDist / pinchStart.current.dist)),
+      );
       setScale(parseFloat(newScale.toFixed(2)));
       if (newScale <= 1) setOffset({ x: 0, y: 0 });
       return;
@@ -94,7 +158,7 @@ export default function ZoomModal({ src, alt, onClose, onPrev, onNext, hasPrev, 
       const dy = e.clientY - dragRef.current.lastY;
       dragRef.current.lastX = e.clientX;
       dragRef.current.lastY = e.clientY;
-      setOffset(o => ({ x: o.x + dx, y: o.y + dy }));
+      setOffset((o) => ({ x: o.x + dx, y: o.y + dy }));
     } else {
       dragRef.current.lastX = e.clientX;
       dragRef.current.lastY = e.clientY;
@@ -110,9 +174,21 @@ export default function ZoomModal({ src, alt, onClose, onPrev, onNext, hasPrev, 
       const dx = e.clientX - dragRef.current.startX;
       const dy = e.clientY - dragRef.current.startY;
       if (Math.hypot(dx, dy) > 50) {
-        if (dy > Math.abs(dx) && dy > 60) { dragRef.current.active = false; onClose(); return; }
-        if (-dx > Math.abs(dy) && -dx > 60) { dragRef.current.active = false; onNext?.(); return; }
-        if (dx > Math.abs(dy) && dx > 60) { dragRef.current.active = false; onPrev?.(); return; }
+        if (dy > Math.abs(dx) && dy > 60) {
+          dragRef.current.active = false;
+          onClose();
+          return;
+        }
+        if (-dx > Math.abs(dy) && -dx > 60) {
+          dragRef.current.active = false;
+          onNext?.();
+          return;
+        }
+        if (dx > Math.abs(dy) && dx > 60) {
+          dragRef.current.active = false;
+          onPrev?.();
+          return;
+        }
       }
     }
     dragRef.current.active = false;
@@ -124,103 +200,103 @@ export default function ZoomModal({ src, alt, onClose, onPrev, onNext, hasPrev, 
     pinchStart.current = null;
   };
 
-  return (
-    <div className="zm-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="Image zoom">
-      <button className="zm-close" onClick={onClose} aria-label="Close">✕</button>
-
-      {hasPrev && onPrev && (
-        <button className="zm-nav zm-nav--prev" onClick={(e) => { e.stopPropagation(); onPrev(); }} aria-label="Previous image">‹</button>
-      )}
-      {hasNext && onNext && (
-        <button className="zm-nav zm-nav--next" onClick={(e) => { e.stopPropagation(); onNext(); }} aria-label="Next image">›</button>
-      )}
-
-      {scale > 1.05 && (
-        <div className="zm-badge">{Math.round(scale * 10) / 10}×</div>
-      )}
-
-      <img
-        src={src}
-        alt={alt ?? 'Zoomed image'}
-        className="zm-img"
-        style={{
-          transform: `scale(${scale}) translate(${offset.x / scale}px, ${offset.y / scale}px)`,
-          cursor: scale > 1 ? 'grab' : 'default',
-          transformOrigin: 'center center',
-        }}
-        onClick={(e) => e.stopPropagation()}
-        onWheel={(e) => {
-          const delta = e.deltaY > 0 ? -0.3 : 0.3;
-          const next = parseFloat(Math.max(1, Math.min(scaleRef.current + delta, 8)).toFixed(1));
-          setScale(next);
-          if (next <= 1) setOffset({ x: 0, y: 0 });
-        }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerCancel}
-        draggable={false}
-      />
-
-      <div className="zm-hints">
-        {hasPrev && <span>← prev</span>}
-        <span>scroll / Z zoom</span>
-        {hasNext && <span>→ next</span>}
-        <span>Esc close</span>
+  return createPortal(
+    <div
+      className="inspector"
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Image inspection"
+      onKeyDown={handleKey}
+    >
+      <header className="inspector-header">
+        <h2>{alt ?? 'Inspect photo'}</h2>
+        <button className="inspector-close" ref={closeRef} onClick={onClose}>
+          Back to board
+        </button>
+      </header>
+      <div className={`inspector-image${compare ? ' inspector-image--compare' : ''}`}>
+        {compare ? (
+          <CompareSlider
+            realSrc={compare.realSrc}
+            aiSrc={compare.aiSrc}
+            clues={compare.clues}
+            tellUrl={compare.tellUrl}
+          />
+        ) : failed ? (
+          <div role="alert">
+            This photo couldn’t load.
+            <button className="game-action" onClick={() => setRetry((n) => n + 1)}>
+              Retry image
+            </button>
+          </div>
+        ) : (
+          <img
+            key={src + retry}
+            src={src}
+            alt={alt ?? 'Enlarged photo'}
+            onError={() => setFailed(true)}
+            onLoad={() => setLoadedSrc(src)}
+            style={{
+              transform: `scale(${scale}) translate(${offset.x / scale}px, ${offset.y / scale}px)`,
+              cursor: scale > 1 ? 'grab' : 'default',
+            }}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+            draggable={false}
+          />
+        )}
       </div>
-
-      <style>{styles}</style>
-    </div>
+      <footer className="inspector-footer">
+        {notice && <p role="alert">{notice}</p>}
+        {caption && (
+          <p className="inspector-caption" role="status">
+            {caption}
+          </p>
+        )}
+        <div className="inspector-nav" aria-label="Image controls">
+          {(onPrev || onNext) && (
+            <button disabled={!hasPrev} onClick={onPrev}>
+              Previous
+            </button>
+          )}
+          {!compare && (
+            <>
+              <button disabled={scale <= 1} onClick={zoomOut} aria-label="Zoom out">
+                −
+              </button>
+              <button
+                onClick={() => {
+                  setScale(1);
+                  setOffset({ x: 0, y: 0 });
+                }}
+                aria-label="Reset zoom"
+              >
+                {Math.round(scale * 100)}%
+              </button>
+              <button disabled={scale >= 8} onClick={zoomIn} aria-label="Zoom in">
+                +
+              </button>
+            </>
+          )}
+          {(onPrev || onNext) && (
+            <button disabled={!hasNext} onClick={onNext}>
+              Next image
+            </button>
+          )}
+        </div>
+        {actions.length > 0 && (
+          <ActionButtons
+            actions={actions.map((action) => ({
+              ...action,
+              disabled: action.disabled || (!compare && (failed || loadedSrc !== src)),
+            }))}
+          />
+        )}
+      </footer>
+    </div>,
+    document.body,
   );
 }
-
-const styles = `
-  .zm-overlay {
-    position: fixed; inset: 0; z-index: 1000;
-    background: rgba(0,0,0,0.92);
-    display: flex; align-items: center; justify-content: center;
-    animation: zm-fade 0.15s ease-out; overflow: hidden;
-  }
-  @keyframes zm-fade { from { opacity: 0; } to { opacity: 1; } }
-  .zm-img {
-    max-width: 95vw; max-height: 90vh; object-fit: contain;
-    border-radius: var(--radius-xl);
-    box-shadow: 0 0 60px rgba(0,0,0,0.8);
-    user-select: none; -webkit-touch-callout: none; -webkit-user-select: none;
-    touch-action: none;
-  }
-  .zm-close {
-    position: absolute; top: 20px; right: 20px;
-    font-size: 18px; color: #fff; background: rgba(255,255,255,0.1);
-    border-radius: 10px; padding: 8px 13px; line-height: 1;
-    transition: background 160ms ease; z-index: 2;
-  }
-  .zm-close:hover { background: rgba(255,255,255,0.2); }
-  .zm-badge {
-    position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,0.6); color: rgba(255,255,255,0.85);
-    font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em;
-    padding: 4px 10px; border-radius: 6px; pointer-events: none; z-index: 2;
-  }
-  .zm-nav {
-    position: absolute; top: 50%; transform: translateY(-50%);
-    font-size: 48px; line-height: 1; color: rgba(255,255,255,0.7);
-    background: rgba(255,255,255,0.08);
-    border-radius: 12px; padding: 12px 16px;
-    transition: background 160ms ease, color 160ms ease; z-index: 2;
-  }
-  .zm-nav:hover { background: rgba(255,255,255,0.18); color: #fff; }
-  .zm-nav--prev { left: 20px; }
-  .zm-nav--next { right: 20px; }
-  .zm-hints {
-    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-    display: flex; align-items: center; gap: 20px;
-    font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
-    text-transform: uppercase; color: rgba(255,255,255,0.28);
-    pointer-events: none; white-space: nowrap; z-index: 2;
-  }
-  @media (hover: none), (pointer: coarse) {
-    .zm-nav { display: none; }
-    .zm-hints { display: none; }
-  }
-`;

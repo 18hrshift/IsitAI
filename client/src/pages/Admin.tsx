@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import ContentReview from '../components/ContentReview';
 import type {
   AdminStatus,
   AdminBrowseResponse,
@@ -9,21 +10,41 @@ import type {
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
 const CATEGORIES: ImageCategory[] = [
-  'landscape', 'portrait', 'architecture', 'nature', 'food', 'animals', 'urban',
-  'sports', 'travel', 'street', 'weather', 'underwater', 'aerial', 'night', 'fashion', 'macro',
+  'landscape',
+  'portrait',
+  'architecture',
+  'nature',
+  'food',
+  'animals',
+  'urban',
+  'sports',
+  'travel',
+  'street',
+  'weather',
+  'underwater',
+  'aerial',
+  'night',
+  'fashion',
+  'macro',
 ];
 
 const DIFF_COLOR: Record<Difficulty, string> = {
-  easy:   'var(--color-success)',
+  easy: 'var(--color-success)',
   medium: 'var(--color-warning)',
-  hard:   'var(--color-danger)',
+  hard: 'var(--color-danger)',
 };
 
 const API = '/api/admin';
+let adminToken = '';
 
 async function apiFetch<T>(url: string, opts?: RequestInit): Promise<T> {
-  const res = await fetch(url, opts);
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  const headers = new Headers(opts?.headers);
+  headers.set('Authorization', `Bearer ${adminToken}`);
+  const res = await fetch(url, { signal: AbortSignal.timeout(20_000), ...opts, headers });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || `Request failed (${res.status})`);
+  }
   return res.json() as Promise<T>;
 }
 
@@ -32,9 +53,83 @@ async function apiFetch<T>(url: string, opts?: RequestInit): Promise<T> {
 // ---------------------------------------------------------------------------
 
 export default function Admin() {
+  const [token, setToken] = useState('');
+  const [authenticated, setAuthenticated] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(
+    () => () => {
+      adminToken = '';
+    },
+    [],
+  );
+  if (authenticated)
+    return (
+      <>
+        <button
+          className="game-action"
+          onClick={() => {
+            adminToken = '';
+            setToken('');
+            setAuthenticated(false);
+          }}
+        >
+          Lock admin
+        </button>
+        <AdminDashboard />
+      </>
+    );
+  return (
+    <main className="admin">
+      <a href="/">Back to game</a>
+      <h1>Admin access</h1>
+      <p>Enter the admin token configured on your server. It stays in memory for this visit.</p>
+      <form
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (busy) return;
+          setBusy(true);
+          setError('');
+          adminToken = token;
+          try {
+            await apiFetch(`${API}/status`);
+            setAuthenticated(true);
+            setToken('');
+          } catch (err) {
+            adminToken = '';
+            setError((err as Error).message);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <label>
+          Admin token{' '}
+          <input
+            type="password"
+            autoComplete="off"
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+            required
+          />
+        </label>
+        <button className="game-action" disabled={busy || !token}>
+          {busy ? 'Checking...' : 'Unlock admin'}
+        </button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      <style>{STYLES}</style>
+    </main>
+  );
+}
+
+function AdminDashboard() {
   const [status, setStatus] = useState<AdminStatus | null>(null);
   const [browse, setBrowse] = useState<AdminBrowseResponse | null>(null);
-  const [browseFilter, setBrowseFilter] = useState<{ difficulty?: Difficulty; category?: ImageCategory }>({});
+  const [browseFilter, setBrowseFilter] = useState<{
+    difficulty?: Difficulty;
+    category?: ImageCategory;
+  }>({});
   const [selectedPair, setSelectedPair] = useState<BrowsePair | null>(null);
   const [actionMsg, setActionMsg] = useState<string>('');
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -43,8 +138,8 @@ export default function Admin() {
     try {
       const data = await apiFetch<AdminStatus>(`${API}/status`);
       setStatus(data);
-    } catch {
-      // silently ignore poll errors
+    } catch (err) {
+      setActionMsg((err as Error).message);
     }
   }, []);
 
@@ -121,14 +216,19 @@ export default function Admin() {
   return (
     <div className="admin">
       <header className="admin__header">
-        <a href="/" className="admin__back">← game</a>
+        <a href="/" className="admin__back">
+          ← game
+        </a>
         <h1 className="admin__title">[ ADMIN ]</h1>
         {status && (
-          <span className="admin__provider">provider: <strong>{status.providerName}</strong></span>
+          <span className="admin__provider">
+            provider: <strong>{status.providerName}</strong>
+          </span>
         )}
       </header>
 
       {actionMsg && <div className="admin__msg">{actionMsg}</div>}
+      <ContentReview request={apiFetch} />
 
       {/* ── Generation control cards ────────────────────────────── */}
       <section className="admin__section">
@@ -169,25 +269,45 @@ export default function Admin() {
         </h2>
 
         <div className="admin__filters">
-          <label className="admin__filter-label">Difficulty
+          <label className="admin__filter-label">
+            Difficulty
             <select
               className="admin__select"
               value={browseFilter.difficulty ?? ''}
-              onChange={(e) => setBrowseFilter((f) => ({ ...f, difficulty: (e.target.value as Difficulty) || undefined }))}
+              onChange={(e) =>
+                setBrowseFilter((f) => ({
+                  ...f,
+                  difficulty: (e.target.value as Difficulty) || undefined,
+                }))
+              }
             >
               <option value="">all</option>
-              {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
+              {DIFFICULTIES.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
             </select>
           </label>
 
-          <label className="admin__filter-label">Category
+          <label className="admin__filter-label">
+            Category
             <select
               className="admin__select"
               value={browseFilter.category ?? ''}
-              onChange={(e) => setBrowseFilter((f) => ({ ...f, category: (e.target.value as ImageCategory) || undefined }))}
+              onChange={(e) =>
+                setBrowseFilter((f) => ({
+                  ...f,
+                  category: (e.target.value as ImageCategory) || undefined,
+                }))
+              }
             >
               <option value="">all</option>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
             </select>
           </label>
         </div>
@@ -201,17 +321,23 @@ export default function Admin() {
             <PairThumbnail
               key={`${pair.difficulty}-${pair.category}-${pair.index}`}
               pair={pair}
-              onClick={() => setSelectedPair(selectedPair?.index === pair.index && selectedPair.difficulty === pair.difficulty ? null : pair)}
-              isSelected={selectedPair?.index === pair.index && selectedPair?.difficulty === pair.difficulty}
+              onClick={() =>
+                setSelectedPair(
+                  selectedPair?.index === pair.index && selectedPair.difficulty === pair.difficulty
+                    ? null
+                    : pair,
+                )
+              }
+              isSelected={
+                selectedPair?.index === pair.index && selectedPair?.difficulty === pair.difficulty
+              }
             />
           ))}
         </div>
       </section>
 
       {/* ── Detail modal ────────────────────────────────────────── */}
-      {selectedPair && (
-        <PairDetail pair={selectedPair} onClose={() => setSelectedPair(null)} />
-      )}
+      {selectedPair && <PairDetail pair={selectedPair} onClose={() => setSelectedPair(null)} />}
 
       <style>{STYLES}</style>
     </div>
@@ -253,7 +379,9 @@ function DifficultyCard({ difficulty, status, onStart, onStop, onSetTarget }: Di
       {status?.byCategory && Object.keys(status.byCategory).length > 0 && (
         <div className="diff-card__cats">
           {Object.entries(status.byCategory).map(([cat, n]) => (
-            <span key={cat} className="diff-card__cat-pill">{cat} <em>{n}</em></span>
+            <span key={cat} className="diff-card__cat-pill">
+              {cat} <em>{n}</em>
+            </span>
           ))}
         </div>
       )}
@@ -272,7 +400,10 @@ function DifficultyCard({ difficulty, status, onStart, onStop, onSetTarget }: Di
           disabled={!targetInput || isNaN(parseInt(targetInput))}
           onClick={() => {
             const n = parseInt(targetInput);
-            if (n > 0) { onSetTarget(difficulty, n); setTargetInput(''); }
+            if (n > 0) {
+              onSetTarget(difficulty, n);
+              setTargetInput('');
+            }
           }}
         >
           set target
@@ -286,21 +417,28 @@ function DifficultyCard({ difficulty, status, onStart, onStop, onSetTarget }: Di
           onChange={(e) => setSelectedCat(e.target.value)}
         >
           <option value="">all categories</option>
-          {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
         </select>
 
         {status?.isGenerating ? (
-          <button className="btn btn--stop" onClick={() => onStop(difficulty)}>■ Stop</button>
+          <button className="btn btn--stop" onClick={() => onStop(difficulty)}>
+            ■ Stop
+          </button>
         ) : (
-          <button className="btn btn--start" onClick={() => onStart(difficulty, (selectedCat as ImageCategory) || undefined)}>
+          <button
+            className="btn btn--start"
+            onClick={() => onStart(difficulty, (selectedCat as ImageCategory) || undefined)}
+          >
             ▶ {status?.isStopped ? 'Resume' : 'Start'}
           </button>
         )}
       </div>
 
-      {status?.isGenerating && (
-        <div className="diff-card__pulse">generating…</div>
-      )}
+      {status?.isGenerating && <div className="diff-card__pulse">generating…</div>}
     </div>
   );
 }
@@ -317,10 +455,7 @@ interface PairThumbnailProps {
 
 function PairThumbnail({ pair, onClick, isSelected }: PairThumbnailProps) {
   return (
-    <button
-      className={`pair-thumb ${isSelected ? 'pair-thumb--selected' : ''}`}
-      onClick={onClick}
-    >
+    <button className={`pair-thumb ${isSelected ? 'pair-thumb--selected' : ''}`} onClick={onClick}>
       <div className="pair-thumb__imgs">
         <img src={pair.realUrl} alt="real" loading="lazy" />
         <img src={pair.aiUrl} alt="ai" loading="lazy" />
@@ -348,18 +483,24 @@ function PairDetail({ pair, onClose }: { pair: BrowsePair; onClose: () => void }
   return (
     <div className="detail-overlay" onClick={onClose}>
       <div className="detail" onClick={(e) => e.stopPropagation()}>
-        <button className="detail__close" onClick={onClose}>✕</button>
+        <button className="detail__close" onClick={onClose}>
+          ✕
+        </button>
 
         <div className="detail__images">
           <div className="detail__img-wrap">
             <img src={pair.realUrl} alt="real" />
             <span className="detail__img-label">REAL</span>
-            <a className="detail__dl" href={pair.realUrl} download>↓</a>
+            <a className="detail__dl" href={pair.realUrl} download>
+              ↓
+            </a>
           </div>
           <div className="detail__img-wrap">
             <img src={pair.aiUrl} alt="ai" />
             <span className="detail__img-label">AI</span>
-            <a className="detail__dl" href={pair.aiUrl} download>↓</a>
+            <a className="detail__dl" href={pair.aiUrl} download>
+              ↓
+            </a>
           </div>
         </div>
 
@@ -405,11 +546,24 @@ function PairDetail({ pair, onClose }: { pair: BrowsePair; onClose: () => void }
   );
 }
 
-function Row({ label, value, color, mono }: { label: string; value: string; color?: string; mono?: boolean }) {
+function Row({
+  label,
+  value,
+  color,
+  mono,
+}: {
+  label: string;
+  value: string;
+  color?: string;
+  mono?: boolean;
+}) {
   return (
     <div className="detail__row">
       <span className="detail__key">{label}</span>
-      <span className="detail__val" style={{ color, fontFamily: mono ? 'var(--font-mono)' : undefined }}>
+      <span
+        className="detail__val"
+        style={{ color, fontFamily: mono ? 'var(--font-mono)' : undefined }}
+      >
         {value}
       </span>
     </div>

@@ -1,24 +1,64 @@
-import type {
-  GameMode,
-  PairResponse,
-  GridResponse,
-  PuzzleResponse,
-  MinesweeperResponse,
-  ScoreDelta,
-  ScoreState,
-} from '@shared/types';
+import type { GameMode } from '@shared/types';
+import type { PracticeAnswer, PracticeRound } from '@shared/practice';
+import type { DailyAttempt, DailySummary } from '@shared/daily';
+import { HttpError } from './httpError';
+import type { FriendAttempt, SharedChallengeResult } from '@shared/challenge';
+export const shareFriendResult = (id: string, attemptId: string) =>
+  request<{ resultId: string }>(`/challenges/${id}/attempt/${attemptId}/share`, {
+    method: 'POST',
+    body: '{}',
+  });
+export const fetchSharedResult = (id: string, resultId: string) =>
+  request<SharedChallengeResult>(`/challenges/${id}/results/${resultId}`);
+export const createFriendChallenge = (
+  playerId: string,
+  requestId: string,
+  dailyAttemptId?: string,
+) =>
+  request<{ challengeId: string }>('/challenges/new', {
+    method: 'POST',
+    body: JSON.stringify({ playerId, requestId, dailyAttemptId }),
+  });
+export const startFriendChallenge = (id: string, playerId: string) =>
+  request<FriendAttempt>(`/challenges/${id}/start`, {
+    method: 'POST',
+    body: JSON.stringify({ playerId }),
+  });
+export const answerFriendChallenge = (
+  id: string,
+  attemptId: string,
+  index: number,
+  guessedAi: boolean,
+) =>
+  request<FriendAttempt>(`/challenges/${id}/attempt/${attemptId}/answer`, {
+    method: 'POST',
+    body: JSON.stringify({ index, guessedAi }),
+  });
 
 const BASE = '/api';
 
+export const fetchDailySummary = () => request<DailySummary>('/daily');
+export const startDaily = (playerId: string, date?: string) =>
+  request<DailyAttempt>('/daily/start', {
+    method: 'POST',
+    body: JSON.stringify({ playerId, date }),
+  });
+export const answerDaily = (attemptId: string, index: number, guessedAi: boolean) =>
+  request<DailyAttempt>(`/daily/attempt/${attemptId}/answer`, {
+    method: 'POST',
+    body: JSON.stringify({ index, guessedAi }),
+  });
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${url}`, {
+    signal: AbortSignal.timeout(20_000),
     headers: { 'Content-Type': 'application/json' },
     ...options,
   });
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: 'Unknown error', code: 'UNKNOWN' }));
-    throw new Error(body.error || `Request failed: ${res.status}`);
+    throw new HttpError(body.error || `Request failed: ${res.status}`, res.status, body.code);
   }
 
   return res.json() as Promise<T>;
@@ -31,72 +71,26 @@ export function startSession(mode: GameMode): Promise<{ sessionId: string; mode:
   });
 }
 
-export function fetchPair(difficulty?: string, mixed = false): Promise<PairResponse> {
-  const params = new URLSearchParams();
-  if (difficulty && difficulty !== 'random') params.set('difficulty', difficulty);
-  if (mixed) params.set('mixed', 'true');
-  const query = params.size ? `?${params}` : '';
-  return request(`/images/pair${query}`);
-}
-
-export function fetchGrid(count: number, difficulty?: string): Promise<GridResponse> {
-  const query = `?count=${count}${difficulty && difficulty !== 'random' ? `&difficulty=${difficulty}` : ''}`;
-  return request(`/images/grid${query}`);
-}
-
-export function submitResult(
+export function fetchPracticeRound(
   sessionId: string,
-  correct: boolean,
-  timeRemaining?: number,
-): Promise<{ delta: ScoreDelta; score: ScoreState; round: number }> {
-  return request('/session/result', {
+  options: { difficulty?: string; size?: number; afterRoundId?: string; category?: string },
+): Promise<PracticeRound> {
+  return request(`/session/${sessionId}/round`, { method: 'POST', body: JSON.stringify(options) });
+}
+
+export function answerPractice(
+  sessionId: string,
+  roundId: string,
+  answer: PracticeAnswer,
+): Promise<PracticeRound> {
+  return request(`/session/${sessionId}/round/${roundId}/answer`, {
     method: 'POST',
-    body: JSON.stringify({ sessionId, correct, timeRemaining }),
+    body: JSON.stringify(answer),
   });
 }
 
-export function submitGridResult(
-  sessionId: string,
-  selectedIds: string[],
-  actualAiIds: string[],
-): Promise<{ delta: ScoreDelta; score: ScoreState; round: number }> {
-  return request('/session/result', {
-    method: 'POST',
-    body: JSON.stringify({ sessionId, selectedIds, actualAiIds }),
-  });
-}
-
-export function fetchMinesweeper(rows = 6, cols = 6, difficulty?: string): Promise<MinesweeperResponse> {
-  const params = new URLSearchParams({ rows: String(rows), cols: String(cols) });
-  if (difficulty && difficulty !== 'random') params.set('difficulty', difficulty);
-  return request(`/images/minesweeper?${params}`);
-}
-
-export function submitMinesweeperResult(
-  sessionId: string,
-  won: boolean,
-  cellsRevealed: number,
-  totalSafe: number,
-): Promise<{ delta: ScoreDelta; score: ScoreState; round: number }> {
-  return request('/session/result', {
-    method: 'POST',
-    body: JSON.stringify({ sessionId, won, cellsRevealed, totalSafe }),
-  });
-}
-
-export function fetchPuzzle(rows = 4, cols = 4, difficulty?: string): Promise<PuzzleResponse> {
-  const params = new URLSearchParams({ rows: String(rows), cols: String(cols) });
-  if (difficulty && difficulty !== 'random') params.set('difficulty', difficulty);
-  return request(`/images/puzzle?${params}`);
-}
-
-export function submitPuzzleResult(
-  sessionId: string,
-  flaggedIds: string[],
-  actualAiIds: string[],
-): Promise<{ delta: ScoreDelta; score: ScoreState; round: number }> {
-  return request('/session/result', {
-    method: 'POST',
-    body: JSON.stringify({ sessionId, flaggedIds, actualAiIds }),
-  });
+/** "What gave it away?" — tellUrl comes from a finished round's compare data. */
+export async function markTell(tellUrl: string, x: number, y: number): Promise<{ agreed: number }> {
+  if (!tellUrl.startsWith(`${BASE}/`)) throw new Error('Invalid tell URL');
+  return request(tellUrl.slice(BASE.length), { method: 'POST', body: JSON.stringify({ x, y }) });
 }

@@ -5,22 +5,35 @@ import MinesweeperBoard from '../components/MinesweeperBoard';
 import ScorePanel from '../components/ScorePanel';
 import ResultOverlay from '../components/ResultOverlay';
 import ErrorBoundary from '../components/ErrorBoundary';
-import Icon from '../lib/icons';
+import { practiceResultState } from '../lib/practiceHistory';
 
 function MinesweeperInner() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const {
-    phase, board, cellStatus, roundNumber,
-    lastBreakdown, lastWon, score,
-    startGame, revealCell, toggleFlag, loadNextRound,
+    phase,
+    board,
+    cellStatus,
+    roundNumber,
+    lastBreakdown,
+    lastWon,
+    score,
+    misses,
+    runId,
+    startGame,
+    revealCell,
+    toggleFlag,
+    loadNextRound,
+    busy,
+    error,
+    retry,
+    restartRequired,
   } = useMinesweeper();
 
   useEffect(() => {
     const diff = searchParams.get('diff') || undefined;
     const size = searchParams.get('size') || undefined;
-    startGame(diff, size);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    startGame(diff, size, searchParams.get('category') || undefined);
   }, []);
 
   return (
@@ -28,29 +41,54 @@ function MinesweeperInner() {
       <header className="ms-topbar">
         <div className="brand">
           <span className="brand-sep" />
-          <span className="brand-name">IsIt<em>AI</em></span>
+          <span className="brand-name">SpotSlop</span>
         </div>
         <div className="ms-topbar-center">
           <ScorePanel score={score} roundNumber={roundNumber} />
         </div>
-        <button className="icon-btn" title="Exit game" onClick={() => navigate('/')}>
-          <Icon name="close" size={16} />
+        <button
+          className="finish-run"
+          disabled={busy}
+          onClick={() =>
+            navigate('/results', {
+              state: practiceResultState(
+                score,
+                window.location.pathname + window.location.search,
+                runId,
+                misses,
+              ),
+            })
+          }
+        >
+          Finish
         </button>
       </header>
 
       <main className="ms-stage">
+        {searchParams.get('category') && <p>Subject: {searchParams.get('category')}</p>}
         <div className="ms-head">
           <h2 className="ms-prompt">
             Clear the board. Avoid the <em>AI</em>.
           </h2>
         </div>
 
-        {phase === 'loading' && (
-          <div className="ms-loading">Loading board…</div>
+        {error && (
+          <div role="alert" className="game-error">
+            <p>{error}</p>
+            {phase === 'loading' && (
+              <button className="game-action" onClick={retry}>
+                {restartRequired ? 'Start new run' : 'Try again'}
+              </button>
+            )}
+          </div>
         )}
+        {phase === 'loading' && !error && <div className="ms-loading">Loading board…</div>}
 
         {board && (phase === 'playing' || phase === 'revealing') && (
           <MinesweeperBoard
+            key={roundNumber}
+            busy={busy}
+            error={error}
             board={board}
             cellStatus={cellStatus}
             phase={phase}
@@ -61,11 +99,7 @@ function MinesweeperInner() {
       </main>
 
       {phase === 'revealing' && (
-        <ResultOverlay
-          correct={lastWon}
-          breakdown={lastBreakdown}
-          onContinue={loadNextRound}
-        />
+        <ResultOverlay correct={lastWon} breakdown={lastBreakdown} onContinue={loadNextRound} />
       )}
 
       <style>{pageStyles}</style>

@@ -1,6 +1,8 @@
 import fs from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
+import { atomicJson } from '../lib/atomicJson';
+import { CLUE_VERSION, detectClues } from '../lib/clueDetector';
 import type { ImagePair, Difficulty, ImageCategory } from '../../shared/types';
 
 // All saved images are standardised to this size so real and AI are always identical dimensions.
@@ -10,22 +12,22 @@ const TARGET_HEIGHT = 1024;
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
 
 const CATEGORY_CODE: Record<ImageCategory, string> = {
-  landscape:    'la',
-  portrait:     'po',
+  landscape: 'la',
+  portrait: 'po',
   architecture: 'ar',
-  nature:       'na',
-  food:         'fo',
-  animals:      'an',
-  urban:        'ur',
-  sports:       'sp',
-  travel:       'tr',
-  street:       'st',
-  weather:      'we',
-  underwater:   'uw',
-  aerial:       'ae',
-  night:        'ni',
-  fashion:      'fa',
-  macro:        'ma',
+  nature: 'na',
+  food: 'fo',
+  animals: 'an',
+  urban: 'ur',
+  sports: 'sp',
+  travel: 'tr',
+  street: 'st',
+  weather: 'we',
+  underwater: 'uw',
+  aerial: 'ae',
+  night: 'ni',
+  fashion: 'fa',
+  macro: 'ma',
 };
 
 export class DatabaseService {
@@ -79,12 +81,12 @@ export class DatabaseService {
       }));
     } catch (err) {
       console.error('[database] Failed to load manifest:', err);
-      return [];
+      throw err;
     }
   }
 
   async saveManifest(pairs: ImagePair[]): Promise<void> {
-    await fs.writeFile(this.manifestPath, JSON.stringify(pairs, null, 2));
+    await atomicJson(this.manifestPath, pairs);
   }
 
   getUsedPixabayIds(pairs: ImagePair[]): Set<number> {
@@ -140,9 +142,20 @@ export class DatabaseService {
       // 4. Advance the counter
       this.nextIndex[bucketKey(diff, cat)] = index + 1;
 
+      // 5. Locate where the AI changed the photo (img2img output is pixel-aligned with its source)
+      let clues: Pick<ImagePair, 'clues' | 'cluesVersion'> = {};
+      if (rawPair.isAiActuallyGenerated && rawPair.aiMeta?.provider === 'comfyui') {
+        try {
+          clues = { clues: await detectClues(resizedReal, resizedAi), cluesVersion: CLUE_VERSION };
+        } catch (err) {
+          console.warn(`[database] Clue detection failed for ${baseName}:`, (err as Error).message);
+        }
+      }
+
       const localPrefix = `/api/images/local/${diff}/${cat}/${baseName}`;
       return {
         ...rawPair,
+        ...clues,
         generatedAt: now,
         realImageUrl: `${localPrefix}_real.jpg`,
         aiImageUrl: `${localPrefix}_ai.jpg`,
@@ -165,9 +178,16 @@ export class DatabaseService {
   async listBucket(
     difficulty?: Difficulty,
     category?: ImageCategory,
-  ): Promise<Array<{ index: number; difficulty: Difficulty; category: ImageCategory; baseName: string }>> {
+  ): Promise<
+    Array<{ index: number; difficulty: Difficulty; category: ImageCategory; baseName: string }>
+  > {
     const diffs: Difficulty[] = difficulty ? [difficulty] : DIFFICULTIES;
-    const results: Array<{ index: number; difficulty: Difficulty; category: ImageCategory; baseName: string }> = [];
+    const results: Array<{
+      index: number;
+      difficulty: Difficulty;
+      category: ImageCategory;
+      baseName: string;
+    }> = [];
 
     for (const diff of diffs) {
       const cats = category ? [category] : await this.listCategories(diff);
@@ -180,9 +200,7 @@ export class DatabaseService {
           continue;
         }
 
-        const realFiles = entries
-          .filter((f) => f.endsWith('_real.jpg'))
-          .sort();
+        const realFiles = entries.filter((f) => f.endsWith('_real.jpg')).sort();
 
         for (const f of realFiles) {
           const baseName = f.replace('_real.jpg', '');
@@ -195,7 +213,11 @@ export class DatabaseService {
     return results;
   }
 
-  async readMeta(difficulty: Difficulty, category: ImageCategory, baseName: string): Promise<Record<string, unknown> | null> {
+  async readMeta(
+    difficulty: Difficulty,
+    category: ImageCategory,
+    baseName: string,
+  ): Promise<Record<string, unknown> | null> {
     const metaPath = path.join(this.bucketDir(difficulty, category), `${baseName}_meta.json`);
     try {
       const raw = await fs.readFile(metaPath, 'utf8');

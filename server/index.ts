@@ -1,7 +1,9 @@
 import 'dotenv/config';
 import path from 'path';
+import fs from 'node:fs/promises';
 import express from 'express';
-import cors from 'cors';
+import { writeRateLimit } from './lib/rateLimit';
+import { configureTrustedProxy } from './lib/trustedProxy';
 import { validateEnv } from './lib/envValidator';
 import { ImagePool } from './services/imagePool';
 import { DatabaseService } from './services/databaseService';
@@ -14,10 +16,19 @@ import { ReplicateProvider } from './providers/replicateProvider';
 import type { PairProvider } from './providers/imageProvider';
 import { createImageRouter } from './routes/images';
 import { createAdminRouter } from './routes/admin';
-import sessionRouter from './routes/session';
+import { createPracticeRouter } from './routes/practice';
+import { PracticeService } from './services/practice';
+import { TellVoteStore } from './services/tellVotes';
+import { createDailyRouter } from './routes/daily';
+import { DailyChallengeService } from './services/dailyChallenge';
+import { FriendChallengeService, randomSides } from './services/friendChallenge';
+import { createChallengeRouter } from './routes/challenges';
+import { photoSourceKey } from './services/dailyChallenge';
+import { createSocialImageRouter, createSocialPageRouter, publicSiteOrigin } from './routes/social';
 
 async function main() {
   const env = validateEnv();
+  const siteOrigin = publicSiteOrigin(process.env.PUBLIC_SITE_URL);
 
   let realPixabayProvider: PixabayProvider | undefined;
   if (env.realProvider === 'pixabay') {
@@ -69,15 +80,67 @@ async function main() {
   await pool.initialize();
 
   const app = express();
-  app.use(cors());
-  app.use(express.json());
+  configureTrustedProxy(app);
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('X-Frame-Options', 'DENY');
+    next();
+  });
+  app.use('/api', writeRateLimit());
+  app.use(express.json({ limit: '16kb' }));
+  app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
   app.use('/api/images', createImageRouter(pool));
   app.use('/api/admin', createAdminRouter(pool));
-  app.use('/api/session', sessionRouter);
+  const tellVotes = new TellVoteStore(
+    path.join(process.cwd(), 'server', 'data', 'dataset', 'tell-votes.json'),
+  );
+  await tellVotes.initialize();
+  app.use(
+    '/api/session',
+    createPracticeRouter(new PracticeService(pool, undefined, undefined, undefined, tellVotes)),
+  );
+  const dailyService = new DailyChallengeService({
+    directory: process.env.DAILY_DATA_DIR || path.join(process.cwd(), 'server', 'data', 'daily'),
+    datasetDirectory: path.join(process.cwd(), 'server', 'data', 'dataset'),
+    loadPairs: () => pool.getDb().loadManifest(),
+    getReviews: () => pool.reviewMap(),
+  });
+  app.use('/api/daily', createDailyRouter(dailyService));
+  const challengeService = new FriendChallengeService(
+    path.join(process.cwd(), 'server/data/dataset/challenges'),
+    async () => {
+      const pairs = await pool.getRandomPairs(5);
+      if (new Set(pairs.map(photoSourceKey)).size < 5)
+        throw new Error('Five distinct sources are required');
+      const sides = randomSides();
+      return {
+        guesses: [],
+        rounds: pairs.map((pair, i) => ({
+          pair,
+          isAi: sides[i],
+          review: pool.getReview(pair) ?? null,
+        })),
+      };
+    },
+    (id) => dailyService.challengeSeed(id),
+  );
+  app.use('/api/challenges', createChallengeRouter(challengeService, siteOrigin));
+  app.use('/api/share', createSocialImageRouter(siteOrigin));
+
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found' }));
 
   if (process.env.NODE_ENV === 'production') {
     const clientDist = path.join(process.cwd(), 'dist', 'client');
+    app.use(
+      createSocialPageRouter(
+        challengeService,
+        await fs.readFile(path.join(clientDist, 'index.html'), 'utf8'),
+        siteOrigin,
+      ),
+    );
     app.use(express.static(clientDist));
     app.get('*', (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
   }

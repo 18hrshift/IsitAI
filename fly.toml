@@ -9,6 +9,7 @@ primary_region = "iad"
   AI_IMAGE_PROVIDER = "static"
   REAL_IMAGE_PROVIDER = "static"
   DATASET_TARGET_SIZE = "6000"
+  DAILY_DATA_DIR = "/app/server/data/dataset/daily"
 
 [http_service]
   internal_port = 3001

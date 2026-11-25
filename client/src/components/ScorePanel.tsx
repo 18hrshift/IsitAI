@@ -32,7 +32,8 @@ function StreakDisplay({ value }: { value: number }) {
     }
     prevRef.current = value;
   }, [value]);
-  const glowClass = value >= 10 ? 'streak-fire' : value >= 5 ? 'streak-hot' : value >= 3 ? 'streak-warm' : '';
+  const glowClass =
+    value >= 10 ? 'streak-fire' : value >= 5 ? 'streak-hot' : value >= 3 ? 'streak-warm' : '';
   return (
     <span ref={ref} className={glowClass}>
       {value > 0 ? `×${value}` : '—'}
@@ -45,18 +46,24 @@ export default function ScorePanel({ score, roundNumber, totalRounds }: ScorePan
     <div className="hud">
       <div className="hud-cell">
         <span className="hud-label">Score</span>
-        <span className="hud-val"><AnimatedNumber value={score.totalScore} /></span>
+        <span className="hud-val">
+          <AnimatedNumber value={score.totalScore} />
+        </span>
       </div>
       <div className="hud-div" />
       <div className="hud-cell">
         <span className="hud-label">Streak</span>
-        <span className="hud-val"><StreakDisplay value={score.streak} /></span>
+        <span className="hud-val">
+          <StreakDisplay value={score.streak} />
+        </span>
       </div>
       <div className="hud-div" />
       <div className="hud-cell">
         <span className="hud-label">{totalRounds ? 'Round' : 'Board'}</span>
         <span className="hud-val">
-          {totalRounds ? `${Math.min(roundNumber, totalRounds)}/${totalRounds}` : String(roundNumber || 1)}
+          {totalRounds
+            ? `${Math.min(roundNumber, totalRounds)}/${totalRounds}`
+            : String(roundNumber || 1)}
         </span>
       </div>
       <style>{`
@@ -108,8 +115,9 @@ export default function ScorePanel({ score, roundNumber, totalRounds }: ScorePan
         }
 
         @media (max-width: 600px) {
-          .hud { gap: 12px; padding: 6px 12px; }
-          .hud-label { display: none; }
+          .hud { gap: 16px; padding: 8px 14px; }
+          .hud-cell { flex-direction: column; align-items: center; gap: 3px; }
+          .hud-label { font-size: 9px; letter-spacing: .04em; }
         }
       `}</style>
     </div>

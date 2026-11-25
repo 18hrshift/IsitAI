@@ -207,6 +207,43 @@ export class ComfyUIProvider implements PairProvider {
     };
   }
 
+  /**
+   * Re-run img2img on a stored real photo with a fresh seed (used when a pair fails tell review).
+   * Each attempt pushes denoise up a little so the model has room to leave a visible tell.
+   */
+  async regenerateAi(
+    realBuffer: Buffer,
+    prompt: string,
+    difficulty: Difficulty,
+    attempt: number,
+  ): Promise<{ image: Buffer; denoise: number }> {
+    const denoise = Math.round((DENOISE_BY_DIFFICULTY[difficulty] + 0.05 * attempt) * 100) / 100;
+    return { image: await this.runImg2Img(realBuffer, prompt, denoise, difficulty), denoise };
+  }
+
+  /**
+   * Redraw only the masked part of an image (white = redraw, soft edges blend). Pixels outside the
+   * mask are copied back unchanged, so the rest of the image is untouched.
+   */
+  async inpaint(imageBuffer: Buffer, maskPng: Buffer, prompt: string, denoise: number): Promise<Buffer> {
+    const imageName = await this.uploadImage(imageBuffer);
+    const maskName = await this.uploadImage(maskPng, 'png');
+    const workflow = this.buildWorkflow(imageName, prompt, denoise, prompt ? 'medium' : 'hard') as Record<
+      string,
+      { class_type: string; inputs: Record<string, unknown> }
+    >;
+    workflow['20'] = { class_type: 'LoadImageMask', inputs: { image: maskName, channel: 'red', upload: 'image' } };
+    workflow['21'] = { class_type: 'SetLatentNoiseMask', inputs: { samples: ['8', 0], mask: ['20', 0] } };
+    workflow['22'] = {
+      class_type: 'ImageCompositeMasked',
+      inputs: { destination: ['7', 0], source: ['15', 0], x: 0, y: 0, resize_source: false, mask: ['20', 0] },
+    };
+    workflow['12'].inputs.latent_image = ['21', 0];
+    workflow['16'].inputs.images = ['22', 0];
+    const promptId = await this.queuePrompt(workflow);
+    return this.downloadOutput(await this.waitForOutput(promptId));
+  }
+
   private async runImg2Img(imageBuffer: Buffer, prompt: string, denoise: number, difficulty: Difficulty): Promise<Buffer> {
     const uploadedFilename = await this.uploadImage(imageBuffer);
     const workflow = this.buildWorkflow(uploadedFilename, prompt, denoise, difficulty);
@@ -215,10 +252,10 @@ export class ComfyUIProvider implements PairProvider {
     return this.downloadOutput(outputFilename);
   }
 
-  private async uploadImage(buffer: Buffer): Promise<string> {
+  private async uploadImage(buffer: Buffer, ext: 'jpg' | 'png' = 'jpg'): Promise<string> {
     const formData = new FormData();
-    const blob = new Blob([new Uint8Array(buffer)], { type: 'image/jpeg' });
-    formData.append('image', blob, `input_${Date.now()}.jpg`);
+    const blob = new Blob([new Uint8Array(buffer)], { type: ext === 'png' ? 'image/png' : 'image/jpeg' });
+    formData.append('image', blob, `input_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`);
     formData.append('overwrite', 'true');
 
     const res = await fetch(`${this.comfyUrl}/upload/image`, {

@@ -1,6 +1,6 @@
 import type { ImagePair } from '../../shared/types';
 import type { PairProvider, GenerationOptions } from './imageProvider';
-import staticPairs from '../assets/staticPairs.json';
+import staticPairs from '../assets/demo/manifest.json';
 
 export class StaticFallbackProvider implements PairProvider {
   readonly name = 'StaticFallback';

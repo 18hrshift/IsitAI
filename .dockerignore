@@ -2,7 +2,13 @@ node_modules
 dist
 .git
 .env
+.env.*
+!.env.example
 *.log
-server/data/dataset/easy
-server/data/dataset/medium
-server/data/dataset/hard
+server/data/dataset
+server/data/daily
+.verification
+dependency-audit.json
+*.deb*
+*.zip
+SpotSlop

@@ -1,0 +1,36 @@
+name: isitai
+services:
+  app:
+    image: isitai:security-20261023
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    user: "1000:1000"
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 768m
+    cpus: 1.5
+    command: [./node_modules/.bin/tsx, server/index.ts]
+    env_file: /opt/isitai/private/runtime.env
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      USE_STATIC_FALLBACK: "true"
+      DAILY_DATA_DIR: /app/server/data/daily
+    ports: ["127.0.0.1:3001:3001"]
+    volumes:
+      - /opt/isitai/data:/app/server/data
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}

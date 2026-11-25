@@ -6,18 +6,48 @@ import GameBoard from '../components/GameBoard';
 import ScorePanel from '../components/ScorePanel';
 import ResultOverlay from '../components/ResultOverlay';
 import ErrorBoundary from '../components/ErrorBoundary';
-import Icon from '../lib/icons';
 import { ROUNDS_PER_GAME } from '../lib/constants';
+import { practiceResultState } from '../lib/practiceHistory';
 
-const VALID_MODES: GameMode[] = ['single-guess', 'side-by-side', 'side-by-side-mixed', 'grid-hunt', 'minesweeper'];
+const VALID_MODES: GameMode[] = [
+  'single-guess',
+  'side-by-side',
+  'side-by-side-mixed',
+  'grid-hunt',
+  'minesweeper',
+];
 
 const MODE_PROMPTS: Record<GameMode, React.ReactNode> = {
-  'single-guess':       <>Real — or <em>AI</em>?</>,
-  'side-by-side':       <>Which one is <em>AI</em>?</>,
-  'side-by-side-mixed': <>Which one is <em>AI</em>?</>,
-  'grid-hunt':          <>Catch every <em>AI photo</em>.</>,
-  'grid-puzzle':        <>Flag every <em>AI image</em>.</>,
-  'minesweeper':        <>Clear the board. Avoid the <em>AI</em>.</>,
+  'single-guess': (
+    <>
+      Real — or <em>AI</em>?
+    </>
+  ),
+  'side-by-side': (
+    <>
+      Which one is <em>AI</em>?
+    </>
+  ),
+  'side-by-side-mixed': (
+    <>
+      Which one is <em>AI</em>?
+    </>
+  ),
+  'grid-hunt': (
+    <>
+      Catch every <em>AI photo</em>.
+    </>
+  ),
+  'grid-puzzle': (
+    <>
+      Flag every <em>AI image</em>.
+    </>
+  ),
+  minesweeper: (
+    <>
+      Clear the board. Avoid the <em>AI</em>.
+    </>
+  ),
 };
 
 function GameInner() {
@@ -32,20 +62,30 @@ function GameInner() {
   const endless = searchParams.get('endless') === 'true';
 
   useEffect(() => {
-    if (!mode || !VALID_MODES.includes(gameMode)) { navigate('/'); return; }
+    if (!mode || !VALID_MODES.includes(gameMode)) {
+      navigate('/');
+      return;
+    }
     const difficulty = searchParams.get('diff') || undefined;
-    game.startGame(gameMode, difficulty, endless);
+    game.startGame(gameMode, difficulty, endless, searchParams.get('category') || undefined);
     setMarks([]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (game.isGameOver) navigate('/results', { state: { score: game.score.score } });
-  }, [game.isGameOver, game.score.score, navigate]);
+    if (game.isGameOver)
+      navigate('/results', {
+        state: practiceResultState(
+          game.score.score,
+          window.location.pathname + window.location.search,
+          game.runId,
+          game.misses,
+        ),
+      });
+  }, [game.isGameOver, game.score.score, game.misses, game.runId, navigate]);
 
   useEffect(() => {
     if (game.round.phase === 'revealing' && game.round.lastCorrect !== null) {
-      setMarks(prev => {
+      setMarks((prev) => {
         const next = [...prev];
         next[game.round.roundNumber - 1] = game.round.lastCorrect! ? 'correct' : 'wrong';
         return next;
@@ -54,29 +94,51 @@ function GameInner() {
   }, [game.round.phase, game.round.lastCorrect, game.round.roundNumber]);
 
   const roundNum = game.round.roundNumber;
+  useEffect(() => {
+    if (roundNum === 0) setMarks([]);
+  }, [roundNum]);
+  const replayUrl = window.location.pathname + window.location.search;
 
   return (
     <div className="game-page">
       <header className="game-topbar">
         <div className="brand">
           <span className="brand-sep" />
-          <span className="brand-name">IsIt<em>AI</em></span>
+          <span className="brand-name">SpotSlop</span>
         </div>
         <div className="game-topbar-center">
-          {endless
-            ? <ScorePanel score={game.score.score} roundNumber={roundNum} />
-            : <ScorePanel score={game.score.score} roundNumber={roundNum} totalRounds={ROUNDS_PER_GAME} />
-          }
+          {endless ? (
+            <ScorePanel score={game.score.score} roundNumber={roundNum} />
+          ) : (
+            <ScorePanel
+              score={game.score.score}
+              roundNumber={roundNum}
+              totalRounds={ROUNDS_PER_GAME}
+            />
+          )}
         </div>
-        <button className="icon-btn" title="Exit game" onClick={() => navigate('/')}>
-          <Icon name="close" size={16} />
+        <button
+          className="finish-run"
+          disabled={game.busy}
+          onClick={() =>
+            navigate('/results', {
+              state: practiceResultState(game.score.score, replayUrl, game.runId, game.misses),
+            })
+          }
+        >
+          Finish
         </button>
       </header>
 
       <main className="game-stage">
+        {searchParams.get('category') && <p>Subject: {searchParams.get('category')}</p>}
         <div className="game-head">
           <h2 className="game-prompt">
-            {MODE_PROMPTS[gameMode] ?? <>Is it <em>AI</em>?</>}
+            {MODE_PROMPTS[gameMode] ?? (
+              <>
+                Is it <em>AI</em>?
+              </>
+            )}
           </h2>
           {!endless && (
             <div className="round-meter">
@@ -91,10 +153,22 @@ function GameInner() {
           )}
         </div>
 
+        {game.error && (
+          <div className="game-error" role="alert">
+            <p>{game.error}</p>
+            {game.round.phase !== 'playing' && (
+              <button className="game-action" onClick={game.retry}>
+                {game.restartRequired ? 'Start new run' : 'Try again'}
+              </button>
+            )}
+          </div>
+        )}
         <GameBoard
+          key={game.data?.id ?? 'loading'}
+          busy={game.busy}
+          error={game.error}
           mode={gameMode}
-          pair={game.round.pair}
-          gridImages={game.round.gridImages}
+          images={game.round.images}
           phase={game.round.phase}
           lastCorrect={game.round.lastCorrect}
           onSingleGuess={game.answerSingle}
@@ -105,6 +179,7 @@ function GameInner() {
 
       {game.round.phase === 'revealing' && game.round.lastCorrect !== null && (
         <ResultOverlay
+          label={!endless && roundNum >= ROUNDS_PER_GAME ? 'See results' : 'Next round'}
           correct={game.round.lastCorrect}
           breakdown={game.round.lastBreakdown || ''}
           onContinue={game.loadNextRound}

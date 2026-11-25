@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+def gameOrigin = providers.gradleProperty('gameServerUrl').getOrElse('http://10.0.2.2:3001')
+def origin = new URI(gameOrigin)
+if (!(origin.scheme in ['http', 'https']) || !origin.host || origin.userInfo || origin.query || origin.fragment || (origin.path && origin.path != '/')) {
+    throw new GradleException('gameServerUrl must be an HTTP(S) origin without credentials, path, query, or fragment')
+}
+gameOrigin = gameOrigin.replaceAll('/+$', '')
+if (gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') } && origin.scheme != 'https') {
+    throw new GradleException('Release builds require -PgameServerUrl=https://your-deployed-server')
+}
+
+android {
+    namespace 'com.spotslop.daily'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.spotslop.daily'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+        buildConfigField 'String', 'GAME_ORIGIN', '"' + gameOrigin + '"'
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        debug { manifestPlaceholders = [cleartext: 'true']; applicationIdSuffix '.debug' }
+        release { manifestPlaceholders = [cleartext: 'false'] }
+    }
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    doFirst {
+        if (origin.scheme != 'https') throw new GradleException('Release builds require an HTTPS gameServerUrl')
+    }
+}

@@ -8,8 +8,20 @@ server/data/dataset/easy/
 server/data/dataset/medium/
 server/data/dataset/hard/
 server/data/dataset/images/
+server/data/daily/
 
 # Misc large files
 *.deb
 *.zip
 SpotSlop/
+
+server/data/dataset/demo/
+server/data/dataset/daily/
+
+.verification/
+dependency-audit.json
+server/data/dataset/editorial-reviews.json
+server/data/dataset/challenges/
+server/data/dataset/tell-votes.json
+server/data/clue-previews/
+server/data/tell-review/

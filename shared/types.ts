@@ -34,10 +34,39 @@ export interface AiMeta {
   model: string;
   denoise: number;
   prompt: string;
+  /** Hard pairs: the spot Flux redrew at high strength to leave a deliberate tell. */
+  planted?: { x: number; y: number; r: number; denoise: number };
+}
+
+/** A region where the AI visibly changed the photo. Coordinates are normalized 0..1. */
+export interface Clue {
+  x: number;
+  y: number;
+  r: number;
+  /** 0..1 — how strongly this spot stands out from the rest of the image. */
+  strength: number;
+  /** What a player should notice here, e.g. "Sign text is garbled". Set by review. */
+  label?: string;
+}
+
+/** Outcome of a reviewer (human or agent) checking an AI image for visible tells. */
+export interface TellReview {
+  /** 'tells' = clues are confirmed visible tells; 'none' = nothing a player could spot. */
+  status: 'tells' | 'none';
+  reviewer: string;
+  reviewedAt: string;
 }
 
 export interface ImagePair {
   id: string;
+  /** Where to look on the AI image. Empty = analysed, nothing stood out; missing = not analysed. */
+  clues?: Clue[];
+  cluesVersion?: number;
+  tellReview?: TellReview;
+  /** Regenerations after failing review (survives the review being cleared). */
+  regenAttempts?: number;
+  /** Hard pairs: rounds of planted-tell variants tried. */
+  plantAttempts?: number;
   realImageUrl: string;
   aiImageUrl: string;
   category: ImageCategory;
@@ -103,6 +132,7 @@ export interface RoundResult {
 }
 
 export interface ScoreState {
+  bestStreak?: number;
   totalScore: number;
   streak: number;
   correctCount: number;

@@ -5,22 +5,36 @@ import PuzzleBoard from '../components/PuzzleBoard';
 import ScorePanel from '../components/ScorePanel';
 import ResultOverlay from '../components/ResultOverlay';
 import ErrorBoundary from '../components/ErrorBoundary';
-import Icon from '../lib/icons';
+import { practiceResultState } from '../lib/practiceHistory';
 
 function PuzzleInner() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const {
-    phase, puzzle, flagged, revealed,
-    roundNumber, lastBreakdown, lastDelta, score,
-    startGame, toggleFlag, submitPuzzle, loadNextRound,
+    phase,
+    puzzle,
+    flagged,
+    revealed,
+    roundNumber,
+    lastBreakdown,
+    lastCorrect,
+    score,
+    misses,
+    runId,
+    startGame,
+    toggleFlag,
+    submitPuzzle,
+    loadNextRound,
+    busy,
+    error,
+    retry,
+    restartRequired,
   } = usePuzzle();
 
   useEffect(() => {
     const diff = searchParams.get('diff') || undefined;
     const size = searchParams.get('size') || undefined;
-    startGame(diff, size);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    startGame(diff, size, searchParams.get('category') || undefined);
   }, []);
 
   return (
@@ -28,29 +42,54 @@ function PuzzleInner() {
       <header className="puzzle-topbar">
         <div className="brand">
           <span className="brand-sep" />
-          <span className="brand-name">IsIt<em>AI</em></span>
+          <span className="brand-name">SpotSlop</span>
         </div>
         <div className="puzzle-topbar-center">
           <ScorePanel score={score} roundNumber={roundNumber} />
         </div>
-        <button className="icon-btn" title="Exit game" onClick={() => navigate('/')}>
-          <Icon name="close" size={16} />
+        <button
+          className="finish-run"
+          disabled={busy}
+          onClick={() =>
+            navigate('/results', {
+              state: practiceResultState(
+                score,
+                window.location.pathname + window.location.search,
+                runId,
+                misses,
+              ),
+            })
+          }
+        >
+          Finish
         </button>
       </header>
 
       <main className="puzzle-stage">
+        {searchParams.get('category') && <p>Subject: {searchParams.get('category')}</p>}
         <div className="puzzle-head">
           <h2 className="puzzle-prompt">
             Flag every <em>AI image</em>. Use the hints.
           </h2>
         </div>
 
-        {phase === 'loading' && (
-          <div className="puzzle-loading">Loading puzzle…</div>
+        {error && (
+          <div role="alert" className="game-error">
+            <p>{error}</p>
+            {phase === 'loading' && (
+              <button className="game-action" onClick={retry}>
+                {restartRequired ? 'Start new run' : 'Try again'}
+              </button>
+            )}
+          </div>
         )}
+        {phase === 'loading' && !error && <div className="puzzle-loading">Loading puzzle…</div>}
 
         {puzzle && (phase === 'playing' || phase === 'revealing') && (
           <PuzzleBoard
+            key={roundNumber}
+            busy={busy}
+            error={error}
             puzzle={puzzle}
             flagged={flagged}
             revealed={revealed}
@@ -62,11 +101,7 @@ function PuzzleInner() {
       </main>
 
       {phase === 'revealing' && (
-        <ResultOverlay
-          correct={lastDelta > 0}
-          breakdown={lastBreakdown}
-          onContinue={loadNextRound}
-        />
+        <ResultOverlay correct={lastCorrect} breakdown={lastBreakdown} onContinue={loadNextRound} />
       )}
 
       <style>{pageStyles}</style>

@@ -1,0 +1,14 @@
+.gradle/
+**/build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+
+# The repository ignores an unrelated SpotSlop archive; Windows matches that
+# rule case-insensitively against our Java package directory too.
+!app/src/main/java/com/spotslop/
+!app/src/main/java/com/spotslop/**
+!app/src/test/java/com/spotslop/
+!app/src/test/java/com/spotslop/**

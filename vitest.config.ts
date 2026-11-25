@@ -8,6 +8,6 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['server/**/*.test.ts', 'client/**/*.test.ts'],
+    include: ['server/**/*.test.ts', 'client/**/*.test.{ts,tsx}'],
   },
 });
